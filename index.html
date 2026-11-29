@@ -639,7 +639,7 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
       <ol id="exList" style="display:none;margin:8px 0 0;padding-left:26px;font-size:20px;line-height:1.8"></ol>
     </details>
     <details class="settings" id="setBox"><summary>설정</summary>
-      <label>목소리 <select id="voiceSel"></select> <button id="audioAll" class="lite2" title="이 목소리를 미리 받아 두면 인터넷 없이 나와요">미리 받기</button> <span id="audioProg"></span></label>
+      <label>목소리 <select id="voiceSel"></select></label>
       <label>빠르기 <select id="rateSel"><option value=".85">조금 느리게</option><option value="1">보통</option><option value="1.1">조금 빠르게</option></select></label>
       <label>정답 글씨체 <select id="fontSel"></select><span id="fontPrev" class="fprev">학교 국물</span></label>
       <label>가벼운 모드 <select id="liteSel"><option value="1">켬</option><option value="0">끔</option></select></label>
@@ -3072,7 +3072,7 @@ const STAGES = [
   { id: 23, part: 5, title: '연음', rule: '연음', items: [['꽃이 활짝 피었어요'], ['하늘이 높아요'], ['눈이 펑펑 와요'], ['음악을 들어요'], ['밥을 먹어요'], ['손을 씻어요'], ['얼음이 녹아요'], ['별이 반짝여요'], ['꿈을 꿔요'], ['길을 걸어요'], ['웃음이 나요'], ['옷이 예뻐요']] },
   { id: 24, part: 5, title: '겹받침 연음', rule: '겹받침 연음', items: [['책을 읽어요'], ['의자에 앉아요'], ['닭이 울어요'], ['흙이 부드러워요'], ['밝은 달'], ['물이 맑아요'], ['넓은 바다'], ['삶은 달걀'], ['짧은 머리'], ['굵은 나무'], ['흙을 만져요'], ['밝은 웃음']] },
   { id: 25, part: 5, title: '된소리되기', rule: '된소리되기', items: [['학교에 가요'], ['책상을 닦아요'], ['약속을 지켜요'], ['숙제를 다 했어요'], ['모두 박수를 쳐요'], ['따끈한 국밥'], ['고운 목소리'], ['새 책가방'], ['우리 식구'], ['매콤한 떡볶이'], ['손을 잡고 걸어요'], ['친구에게 답장']] },
-  { id: 26, part: 5, title: 'ㅎ 탈락', rule: 'ㅎ 탈락', items: [['날씨가 좋아요'], ['하늘에 별이 많아요'], ['괜찮아요 다시 해요'], ['눈이 쌓여요'], ['사탕을 주머니에 넣어요'], ['꽃을 탁자에 놓아요'], ['좋은 아침이에요'], ['많이 먹어요'], ['물을 끓여요'], ['열쇠를 잃어요'], ['블록을 쌓아요'], ['연필이 닳아요']] },
+  { id: 26, part: 5, title: 'ㅎ 탈락', rule: 'ㅎ 탈락', aud: [1, 2, 13, 4, 5, 6, 7, 8, 9, 10, 11, 12], items: [['날씨가 좋아요'], ['하늘에 별이 많아요'], ['괜찮아요'], ['눈이 쌓여요'], ['사탕을 주머니에 넣어요'], ['꽃을 탁자에 놓아요'], ['좋은 아침이에요'], ['많이 먹어요'], ['물을 끓여요'], ['열쇠를 잃어요'], ['블록을 쌓아요'], ['연필이 닳아요']] },
   { id: 27, part: 5, title: '거센소리되기', rule: '거센소리되기', items: [['생일 축하해요'], ['노란 국화'], ['착한 내 친구'], ['따뜻한 엄마 손'], ['꽃향기가 나요'], ['기분이 좋다'], ['노랗게 익은 벼'], ['하얗고 고운 눈'], ['깨끗한 교실'], ['부탁해요'], ['빨갛게 물든 단풍'], ['설레는 입학식']] },
   { id: 28, part: 5, title: '사이시옷', rule: '사이시옷', items: [['바닷가에 가요'], ['따스한 햇살'], ['시원한 빗방울'], ['생일 촛불'], ['빗소리가 들려요'], ['바닷바람이 불어요'], ['반짝이는 햇빛'], ['시냇가에 가요'], ['깃발을 흔들어요'], ['즐거운 등굣길'], ['강에 뜬 나룻배'], ['따뜻한 햇볕']] },
   { id: 29, part: 6, title: '비음화', rule: '비음화', items: [['따뜻한 국물'], ['밥 먹는 시간'], ['앞니가 빠졌어요'], ['작년 겨울'], ['꽃말을 알아요'], ['문을 닫는 소리'], ['우리 집 막내'], ['감사합니다'], ['옛날 옛날에'], ['꽃망울이 피어요'], ['식물을 키워요'], ['벚나무 아래']] },
@@ -3617,7 +3617,7 @@ function loadVoices(){
 function renderVoiceSel(){
   const sel = $('#voiceSel'); if (!sel) return; const cur = recVoice() || ('dev:' + (TTS.voice ? TTS.voice.name : ''));
   sel.innerHTML = REC_VOICES.map(v => `<option value="rec:${v.id}"${cur === v.id ? ' selected' : ''}>${v.name}</option>`).join('') +
-    TTS.voices.map(v => `<option value="dev:${esc(v.name)}"${!recVoice() && v === TTS.voice ? ' selected' : ''}>기기 음성 · ${esc(v.name)}</option>`).join('');
+    TTS.voices.map((v, i) => `<option value="dev:${esc(v.name)}"${!recVoice() && v === TTS.voice ? ' selected' : ''}>기기 음성${TTS.voices.length > 1 ? ' ' + (i + 1) : ''}</option>`).join('');   // 영어 이름(Microsoft … 등)은 길어서 빼고 번호만
 }
 /* 녹음한 목소리(Gemini 2.5 Flash TTS, 영어 안내 「native Korean speaker, standard Seoul accent, clear and slow」). 파일: audio/<목소리>/<단계>_<번호>.mp3, 번호 안내는 num_01~12 */
 const REC_VOICES = [{ id: 'Aoede', name: '하늘 선생님 (여자)' }, { id: 'Kore', name: '봄 선생님 (여자)' }, { id: 'Schedar', name: '산 선생님 (남자)' }];
@@ -3641,6 +3641,8 @@ async function sayRec(n, stageId, idx, text){
     return true;
   } catch (e) { if (my === recToken) say(n ? [`${n}번.`, text, text] : [text, text]); return true; }
 }
+// 목소리를 고르면 바로 한 번 들려준다(받기 단추 없이. 들은 파일은 기기에 저절로 남는다)
+function voiceSample(){ const v = recVoice(); if (!v) return; ++recToken; if (window.speechSynthesis) speechSynthesis.cancel(); playClip(`audio/${v}/07_01.mp3`).catch(() => say(['나비야 어디 가니'], .8)); }
 $('#audioAll') && $('#audioAll').addEventListener('click', async () => {
   const v = recVoice(); if (!v) { toast('선생님 목소리를 먼저 골라 주세요'); return; }
   const urls = []; for (let n = 1; n <= 12; n++) urls.push(`audio/${v}/num_${pad2(n)}.mp3`);
@@ -3654,7 +3656,7 @@ $('#audioAll') && $('#audioAll').addEventListener('click', async () => {
 });
 if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } else renderVoiceSel();
 $('#rateSel').value = String(sayRate());
-$('#rateSel').addEventListener('change', e => { store.set('sayRate', +e.target.value); sayRec(0, 7, 1, '나비야 어디 가니'); });
+$('#rateSel').addEventListener('change', e => { store.set('sayRate', +e.target.value); voiceSample(); });
 let sayToken = 0;
 async function say(parts, rate, kind){
   if (typeof window.sseugiSpeak === 'function') {
@@ -4799,7 +4801,7 @@ $('#homeBtn').addEventListener('click', goHome);
 } catch (e) {} })();
 $('#voiceSel').addEventListener('change', e => {
   const v = e.target.value;
-  if (v.startsWith('rec:')) { store.set('voiceRec', v.slice(4)); sayRec(0, 7, 1, '나비야 어디 가니'); }
+  if (v.startsWith('rec:')) { store.set('voiceRec', v.slice(4)); voiceSample(); }
   else { store.set('voiceRec', ''); store.set('voice', v.slice(4)); loadVoices(); say(['나무'], .8); }
 });
 $('#resetHand').addEventListener('click', () => {
