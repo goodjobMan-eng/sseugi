@@ -3620,7 +3620,7 @@ function renderVoiceSel(){
     TTS.voices.map(v => `<option value="dev:${esc(v.name)}"${!recVoice() && v === TTS.voice ? ' selected' : ''}>기기 음성 · ${esc(v.name)}</option>`).join('');
 }
 /* 녹음한 목소리(Gemini 2.5 Flash TTS, 영어 안내 「native Korean speaker, standard Seoul accent, clear and slow」). 파일: audio/<목소리>/<단계>_<번호>.mp3, 번호 안내는 num_01~12 */
-const REC_VOICES = [{ id: 'Aoede', name: '하늘 선생님 (여자)' }, { id: 'Kore', name: '봄 선생님 (여자)' }, { id: 'Schedar', name: '바다 선생님 (남자)' }];
+const REC_VOICES = [{ id: 'Aoede', name: '하늘 선생님 (여자)' }, { id: 'Kore', name: '봄 선생님 (여자)' }, { id: 'Schedar', name: '산 선생님 (남자)' }];
 const OLD_VOICE = { Leda: 'Aoede', Charon: 'Schedar' };   // 예전 목소리를 고른 아이는 새 목소리로 이어 준다
 const recVoice = () => { let v = store.get('voiceRec', 'Aoede'); if (OLD_VOICE[v]) { v = OLD_VOICE[v]; store.set('voiceRec', v); } return v && REC_VOICES.some(x => x.id === v) ? v : null; };
 const recAudio = new Audio(); let recToken = 0;
