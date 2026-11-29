@@ -289,6 +289,9 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
   .stage .stp{position:absolute;right:6%;top:6%;width:30%;aspect-ratio:1;display:block;opacity:.92;transform:rotate(-12deg);pointer-events:none} .stage .stp::before{width:100%;height:100%;background-size:contain;display:block}
   #stageList[data-mode=copy] .sc,#stageList[data-mode=copy] .stp,#stageList[data-mode=copy] .fill,#stageList[data-mode=copy] .ok{display:none}
   .stage .fill{position:absolute;left:0;bottom:0;right:0;background:rgba(106,163,90,.13);pointer-events:none}
+  .stage.mid{background:#fdf3ef} .stage.mid .mt{position:absolute;left:0;right:0;top:6%;font:600 9px Pretendard,system-ui,sans-serif;color:#c84c3a;letter-spacing:.04em;pointer-events:none}
+  @media (hover:hover) and (pointer:fine){ .stage.mid:hover{background:#f9e6df} }
+  #stageList[data-mode=copy] .stage.mid{background:#fffdf6;cursor:default} #stageList[data-mode=copy] .stage.mid>*{visibility:hidden}
   #weak{font-size:13.5px;color:var(--ink-soft)} #weak span{display:inline-block;margin:2px 6px 2px 0;padding:3px 9px;border-radius:999px;background:#fbe9e5;color:#a8412f}
   #pouch{display:flex;justify-content:center;gap:26px;margin-top:auto;color:var(--ink-soft);font-size:14px;font-variant-numeric:tabular-nums}
   #pouch span{display:inline-flex;align-items:center;gap:7px} #pouch svg{height:16px}
@@ -299,7 +302,7 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
   .sheetCard .settings{margin:0;box-shadow:none;padding:6px 0;border-radius:0;background:none} .sheetCard .settings:not([hidden]) + .settings:not([hidden]){border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
   .sheetCard summary{font-family:"Nanum Myeongjo","Noto Serif KR",serif;font-size:17px;list-style:none} .sheetCard summary::-webkit-details-marker{display:none}
   .lite2{height:32px;padding:0 10px;font-size:13px;background:rgba(60,45,20,.06)}
-  @media (max-width:760px){ .covers{gap:12px;padding:0} .cover .plate b{font-size:15px} .cover em{display:none} #stageList{grid-template-columns:repeat(6,1fr)} .stage{font-size:16px} #pouch{gap:14px;flex-wrap:wrap} }
+  @media (max-width:760px){ .covers{gap:12px;padding:0} .cover .plate b{font-size:15px} .cover em{display:none} #stageList{grid-template-columns:repeat(6,1fr)} .stage.blank.tail{display:none} .stage{font-size:16px} #pouch{gap:14px;flex-wrap:wrap} }
 
   /* 공책 표지(실제 공책처럼): 결 있는 판지 + 천 제본 테이프 + 이름표. 누르면 왼쪽 제본선을 축으로 표지가 넘어간다 */
   .cover{background:none!important;box-shadow:none;overflow:visible;perspective:1400px;border-radius:0;transform:none!important}
@@ -3049,7 +3052,7 @@ const JAMO_NAME = { 'ㄱ': '기역', 'ㄴ': '니은', 'ㄷ': '디귿', 'ㄹ': '�
 const ENROLL = [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㄸㅃㅆㅉㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅔㅒㅖㅘㅙㅚㅝㅞㅟㅢ'];
 const jamoName = j => JAMO_NAME[j] || ({ 'ㅏ': '아', 'ㅐ': '애', 'ㅑ': '야', 'ㅒ': '얘', 'ㅓ': '어', 'ㅔ': '에', 'ㅕ': '여', 'ㅖ': '예', 'ㅗ': '오', 'ㅘ': '와', 'ㅙ': '왜', 'ㅚ': '외', 'ㅛ': '요', 'ㅜ': '우', 'ㅝ': '워', 'ㅞ': '웨', 'ㅟ': '위', 'ㅠ': '유', 'ㅡ': '으', 'ㅢ': '의', 'ㅣ': '이' })[j] || j;
 
-/* ── 단계별 문항(2026-11-25 문제 은행 검토본: 7~36단계, 단계당 12문장(19단계 8), 14단계는 18단계에 합침). [쓰는 글자, 표준 발음] ── */
+/* ── 단계별 문항(2026-11-25 문제 은행 검토본: 7~36단계, 단계당 12문장(19단계 8·34단계 11), 14단계는 18단계에 합침. 문장 부호는 17단계(10급)에서만). [쓰는 글자, 표준 발음] ── */
 const STAGES = [
   { id: 7, part: 2, title: '세로 모음 글자', items: [['나비야 어디 가니'], ['아기 사자'], ['바다 저 너머'], ['이 나라 저 나라'], ['어서 가자'], ['가지 사러 가자'], ['아기 나비'], ['저기 거미'], ['아기 사자 어머니 기다려'], ['이 가지 저 가지'], ['바다 너머 비가 지나가'], ['아가야 자자']] },
   { id: 8, part: 2, title: '가로 모음 글자', items: [['오리 두 마리'], ['우리 누나'], ['구두 소리'], ['두부 사러 가요'], ['모두 다 모여'], ['우유 마시고 자요'], ['우리 모두 하나'], ['두루미 소리'], ['아기 노루 호수로 가요'], ['소나무 너머 호수'], ['여우비 소리'], ['누가 우유 마셔']] },
@@ -3064,25 +3067,37 @@ const STAGES = [
   { id: 18, part: 4, title: '받침 ㄷ·ㅅ·ㅈ·ㅊ·ㅌ → [ㄷ]', rule: '받침 ㄷ·ㅅ·ㅈ·ㅊ·ㅌ → [ㄷ]', items: [['엄마가 사 준 새 옷', '엄마가 사 준 새 옫'], ['해가 쨍쨍한 낮', '해가 쨍쨍한 낟'], ['새하얀 꽃', '새하얀 꼳'], ['할머니네 밭', '할머니네 받'], ['까만 가마솥', '까만 가마솓'], ['이야기 끝', '이야기 끋'], ['언니가 준 빗', '언니가 준 빋'], ['엄마 곧 와요'], ['엄마 김치 맛', '엄마 김치 맏'], ['조그만 연못', '조그만 연몯'], ['다리 밑', '다리 믿'], ['해가 곧 떠요']] },
   { id: 19, part: 4, title: '받침 ㅋㄲ→[ㄱ]', rule: '받침 ㅋㄲ→[ㄱ]', items: [['고소한 냄새 나는 부엌', '고소한 냄새 나는 부억'], ['눈 내리는 창문 밖', '눈 내리는 창문 박'], ['해 뜨는 동녘', '해 뜨는 동녁'], ['바람 부는 문밖', '바람 부는 문박'], ['운동장 밖', '운동장 박'], ['비 오는 창밖', '비 오는 창박'], ['새벽 동녘', '새벽 동녁'], ['우리 집 안팎', '우리 집 안팍']] },
   { id: 20, part: 4, title: '받침 ㅍ→[ㅂ]', rule: '받침 ㅍ→[ㅂ]', items: [['아파트 앞', '아파트 압'], ['푸른 숲', '푸른 숩'], ['할머니 무릎', '할머니 무릅'], ['엄마 옆', '엄마 엽'], ['고운 잎', '고운 입'], ['개구리 사는 늪', '개구리 사는 늡'], ['우리 집 앞', '우리 집 압'], ['고요한 숲', '고요한 숩'], ['다친 무릎', '다친 무릅'], ['푸른 잎', '푸른 입'], ['동생 옆', '동생 엽'], ['노란 잎', '노란 입']] },
-  { id: 21, part: 4, title: '쌍받침 ㅆ', rule: '쌍받침 ㅆ', items: [['어제 바다에 갔다', '어제 바다에 갇따'], ['청소를 다 했다', '청소를 다 핻따'], ['엄마가 거기 있다', '엄마가 거기 읻따'], ['나팔꽃 피었다', '나팔꽃 피얻따'], ['해가 졌다', '해가 젇따'], ['비가 왔다', '비가 왇따'], ['해가 떴다', '해가 떧따'], ['아기가 잤다', '아기가 잗따'], ['우리가 이겼다', '우리가 이겯따'], ['내가 다 썼다', '내가 다 썯따'], ['새 신발 샀다', '새 삳따 샀다'], ['비가 그쳤다', '비가 그첟따']] },
+  { id: 21, part: 4, title: '쌍받침 ㅆ', rule: '쌍받침 ㅆ', items: [['어제 바다에 갔다', '어제 바다에 갇따'], ['청소를 다 했다', '청소를 다 핻따'], ['엄마가 거기 있다', '엄마가 거기 읻따'], ['나팔꽃 피었다', '나팔꽃 피얻따'], ['해가 졌다', '해가 젇따'], ['비가 왔다', '비가 왇따'], ['해가 떴다', '해가 떧따'], ['아기가 잤다', '아기가 잗따'], ['우리가 이겼다', '우리가 이겯따'], ['내가 다 썼다', '내가 다 썯따'], ['새 신발 샀다', '새 신발 삳따'], ['비가 그쳤다', '비가 그첟따']] },
   { id: 22, part: 4, title: '겹받침 기초', rule: '겹받침 기초', items: [['마당에 노는 닭', '마당에 노는 닥'], ['고운 흙', '고운 흑'], ['가만히 앉다', '가만히 안따'], ['과자 값', '과자 갑'], ['모두 여덟', '모두 여덜'], ['이건 네 몫', '이건 네 목'], ['구름 하나 없다', '구름 하나 업따'], ['바르게 앉다', '바르게 안따'], ['동화책 읽다', '동화책 익따'], ['꼬꼬댁 우는 닭', '꼬꼬댁 우는 닥'], ['내 나이 여덟', '내 나이 여덜'], ['화분 흙', '화분 흑']] },
   { id: 23, part: 5, title: '연음', rule: '연음', items: [['꽃이 활짝 피었어요', '꼬치 활짝 피어써요'], ['하늘이 높아요', '하느리 노파요'], ['눈이 펑펑 와요', '누니 펑펑 와요'], ['음악을 들어요', '으마글 드러요'], ['밥을 먹어요', '바블 머거요'], ['손을 씻어요', '소늘 씨서요'], ['얼음이 녹아요', '어르미 노가요'], ['별이 반짝여요', '벼리 반짜겨요'], ['꿈을 꿔요', '꾸믈 꿔요'], ['길을 걸어요', '기를 거러요'], ['웃음이 나요', '우스미 나요'], ['옷이 예뻐요', '오시 예뻐요']] },
-  { id: 24, part: 5, title: '겹받침 연음', rule: '겹받침 연음', items: [['책을 읽어요', '채글 일거요'], ['의자에 앉아요', '안자요 앉아요'], ['닭이 울어요', '달기 우러요'], ['흙이 부드러워요', '흘기 부드러워요'], ['밝은 달', '발근 달'], ['물이 맑아요', '무리 말가요'], ['넓은 바다', '널븐 바다'], ['삶은 달걀', '살믄 달걀'], ['짧은 머리', '짤븐 머리'], ['굵은 나무', '굴근 나무'], ['흙을 만져요', '흘글 만져요'], ['밝은 웃음', '발근 우슴']] },
-  { id: 25, part: 5, title: '된소리되기', rule: '된소리되기', items: [['학교에 가요', '학교에 학꾜'], ['책상을 닦아요', '책쌍을 다까요'], ['약속을 지켜요', '약쏘글 지켜요'], ['숙제를 다 했어요', '숙쩨를 다 했어요'], ['모두 박수를 쳐요', '박쑤 박수를 쳐요'], ['따끈한 국밥', '따끈한 국빱'], ['고운 목소리', '고운 목쏘리'], ['새 책가방', '새 책까방'], ['우리 식구', '우리 식꾸'], ['매콤한 떡볶이', '매콤한 떡뽀끼'], ['손을 잡고 걸어요', '손을 잡꼬 걸어요'], ['친구에게 답장', '친구에게 답짱']] },
-  { id: 26, part: 5, title: 'ㅎ 탈락', rule: 'ㅎ 탈락', items: [['날씨가 좋아요', '날씨가 조아요'], ['하늘에 별이 많아요', '하늘에 별이 마나요'], ['괜찮아요, 다시 해요', '괜차나요, 다시 해요'], ['눈이 쌓여요', '눈이 싸여요'], ['사탕을 주머니에 넣어요', '사탕을 주머니에 너어요'], ['꽃을 탁자에 놓아요', '꽃을 탁자에 노아요'], ['좋은 아침이에요', '조은 아침이에요'], ['많이 먹어요', '마니 먹어요'], ['물을 끓여요', '물을 끄려요'], ['열쇠를 잃어요', '열쇠를 이러요'], ['블록을 쌓아요', '블록을 싸아요'], ['연필이 닳아요', '연필이 다라요']] },
-  { id: 27, part: 5, title: '거센소리되기', rule: '거센소리되기', items: [['생일 축하해요', '추카 축하해요'], ['노란 국화', '노란 구콰'], ['착한 내 친구', '차칸 내 친구'], ['따뜻한 엄마 손', '따뜨탄 엄마 손'], ['꽃향기가 나요', '꼬턍기가 나요'], ['기분이 좋다', '기분이 조타'], ['노랗게 익은 벼', '노라케 익은 벼'], ['하얗고 고운 눈', '하야코 고운 눈'], ['깨끗한 교실', '깨끄탄 교실'], ['부탁해요', '부타캐요'], ['빨갛게 물든 단풍', '빨가케 물든 단풍'], ['설레는 입학식', '설레는 이팍씩']] },
-  { id: 28, part: 5, title: '사이시옷', rule: '사이시옷', items: [['바닷가에 가요', '바다까에 가요'], ['따스한 햇살', '따스한 핻쌀'], ['시원한 빗방울', '시원한 빋빵울'], ['생일 촛불', '생일 촏뿔'], ['빗소리가 들려요', '빗소리가 빋쏘리'], ['바닷바람이 불어요', '바다빠라미 불어요'], ['반짝이는 햇빛', '반짝이는 핻삗'], ['시냇가에 가요', '시내까에 가요'], ['깃발을 흔들어요', '긷빠를 흔들어요'], ['즐거운 등굣길', '즐거운 등교낄'], ['강에 뜬 나룻배', '강에 뜬 나룯빼'], ['따뜻한 햇볕', '따뜻한 핻뼏']] },
+  { id: 24, part: 5, title: '겹받침 연음', rule: '겹받침 연음', items: [['책을 읽어요', '채글 일거요'], ['의자에 앉아요', '의자에 안자요'], ['닭이 울어요', '달기 우러요'], ['흙이 부드러워요', '흘기 부드러워요'], ['밝은 달', '발근 달'], ['물이 맑아요', '무리 말가요'], ['넓은 바다', '널븐 바다'], ['삶은 달걀', '살믄 달걀'], ['짧은 머리', '짤븐 머리'], ['굵은 나무', '굴근 나무'], ['흙을 만져요', '흘글 만져요'], ['밝은 웃음', '발근 우슴']] },
+  { id: 25, part: 5, title: '된소리되기', rule: '된소리되기', items: [['학교에 가요', '학꾜에 가요'], ['책상을 닦아요', '책쌍을 다까요'], ['약속을 지켜요', '약쏘글 지켜요'], ['숙제를 다 했어요', '숙쩨를 다 했어요'], ['모두 박수를 쳐요', '모두 박쑤를 쳐요'], ['따끈한 국밥', '따끈한 국빱'], ['고운 목소리', '고운 목쏘리'], ['새 책가방', '새 책까방'], ['우리 식구', '우리 식꾸'], ['매콤한 떡볶이', '매콤한 떡뽀끼'], ['손을 잡고 걸어요', '손을 잡꼬 걸어요'], ['친구에게 답장', '친구에게 답짱']] },
+  { id: 26, part: 5, title: 'ㅎ 탈락', rule: 'ㅎ 탈락', items: [['날씨가 좋아요', '날씨가 조아요'], ['하늘에 별이 많아요', '하늘에 별이 마나요'], ['괜찮아요 다시 해요', '괜차나요 다시 해요'], ['눈이 쌓여요', '눈이 싸여요'], ['사탕을 주머니에 넣어요', '사탕을 주머니에 너어요'], ['꽃을 탁자에 놓아요', '꽃을 탁자에 노아요'], ['좋은 아침이에요', '조은 아침이에요'], ['많이 먹어요', '마니 먹어요'], ['물을 끓여요', '물을 끄려요'], ['열쇠를 잃어요', '열쇠를 이러요'], ['블록을 쌓아요', '블록을 싸아요'], ['연필이 닳아요', '연필이 다라요']] },
+  { id: 27, part: 5, title: '거센소리되기', rule: '거센소리되기', items: [['생일 축하해요', '생일 추카해요'], ['노란 국화', '노란 구콰'], ['착한 내 친구', '차칸 내 친구'], ['따뜻한 엄마 손', '따뜨탄 엄마 손'], ['꽃향기가 나요', '꼬턍기가 나요'], ['기분이 좋다', '기분이 조타'], ['노랗게 익은 벼', '노라케 익은 벼'], ['하얗고 고운 눈', '하야코 고운 눈'], ['깨끗한 교실', '깨끄탄 교실'], ['부탁해요', '부타캐요'], ['빨갛게 물든 단풍', '빨가케 물든 단풍'], ['설레는 입학식', '설레는 이팍씩']] },
+  { id: 28, part: 5, title: '사이시옷', rule: '사이시옷', items: [['바닷가에 가요', '바다까에 가요'], ['따스한 햇살', '따스한 핻쌀'], ['시원한 빗방울', '시원한 빋빵울'], ['생일 촛불', '생일 촏뿔'], ['빗소리가 들려요', '빋쏘리가 들려요'], ['바닷바람이 불어요', '바다빠라미 불어요'], ['반짝이는 햇빛', '반짝이는 핻삗'], ['시냇가에 가요', '시내까에 가요'], ['깃발을 흔들어요', '긷빠를 흔들어요'], ['즐거운 등굣길', '즐거운 등교낄'], ['강에 뜬 나룻배', '강에 뜬 나룯빼'], ['따뜻한 햇볕', '따뜻한 핻뼏']] },
   { id: 29, part: 6, title: '비음화', rule: '비음화', items: [['따뜻한 국물', '따뜻한 궁물'], ['밥 먹는 시간', '밤 멍는 시간'], ['앞니가 빠졌어요', '암니가 빠졌어요'], ['작년 겨울', '장년 겨울'], ['꽃말을 알아요', '꼰마를 알아요'], ['문을 닫는 소리', '문을 단는 소리'], ['우리 집 막내', '우리 집 망내'], ['감사합니다', '감사함니다'], ['옛날 옛날에', '옌날 옌나레'], ['꽃망울이 피어요', '꼰망우리 피어요'], ['식물을 키워요', '싱무를 키워요'], ['벚나무 아래', '번나무 아래']] },
-  { id: 30, part: 6, title: '유음화', rule: '유음화', items: [['설날 아침', '설랄 아침'], ['따뜻한 난로', '따뜻한 날로'], ['둥근 달님', '둥근 달림'], ['신나는 물놀이', '신나는 물로리'], ['별나라 여행', '별라라 여행'], ['한라산에 올라요', '한라산에 할라산'], ['줄넘기 해요', '줄럼끼 해요'], ['달나라 토끼', '달라라 토끼'], ['실내화를 신어요', '실내화를 실래화'], ['기다리던 생일날', '기다리던 생일랄'], ['반짝반짝 별님', '반짝반짝 별림'], ['원래 내 자리예요', '월래 내 자리예요']] },
-  { id: 31, part: 6, title: '구개음화', rule: '구개음화', items: [['같이 놀자', '가치 놀자'], ['새해 해돋이', '새해 해도지'], ['할머니 밭이 넓어요', '할머니 바치 널버요'], ['바다는 끝이 없어요', '바다는 끄치 업써요'], ['우표를 붙여요', '우표를 부처요'], ['가을걷이가 끝났어요', '가을거지가 끈나써요'], ['우리 집 맏이', '우리 집 마지'], ['문이 닫혀요', '문이 다처요'], ['햇볕이 따뜻해요', '핻뼈치 따뜻해요'], ['다 같이 노래해요', '다 가치 노래해요'], ['솥이 뜨거워요', '소치 뜨거워요'], ['미닫이를 열어요', '미닫이를 미다지']] },
+  { id: 30, part: 6, title: '유음화', rule: '유음화', items: [['설날 아침', '설랄 아침'], ['따뜻한 난로', '따뜻한 날로'], ['둥근 달님', '둥근 달림'], ['신나는 물놀이', '신나는 물로리'], ['별나라 여행', '별라라 여행'], ['한라산에 올라요', '할라산에 올라요'], ['줄넘기 해요', '줄럼끼 해요'], ['달나라 토끼', '달라라 토끼'], ['실내화를 신어요', '실래화를 신어요'], ['기다리던 생일날', '기다리던 생일랄'], ['반짝반짝 별님', '반짝반짝 별림'], ['원래 내 자리예요', '월래 내 자리예요']] },
+  { id: 31, part: 6, title: '구개음화', rule: '구개음화', items: [['같이 놀자', '가치 놀자'], ['새해 해돋이', '새해 해도지'], ['할머니 밭이 넓어요', '할머니 바치 널버요'], ['바다는 끝이 없어요', '바다는 끄치 업써요'], ['우표를 붙여요', '우표를 부처요'], ['가을걷이가 끝났어요', '가을거지가 끈나써요'], ['우리 집 맏이', '우리 집 마지'], ['문이 닫혀요', '문이 다처요'], ['햇볕이 따뜻해요', '핻뼈치 따뜻해요'], ['다 같이 노래해요', '다 가치 노래해요'], ['솥이 뜨거워요', '소치 뜨거워요'], ['미닫이를 열어요', '미다지를 열어요']] },
   { id: 32, part: 6, title: '자음군 단순화', rule: '자음군 단순화', items: [['운동장이 넓다', '운동장이 널따'], ['하늘이 맑다', '하늘이 막따'], ['겨울 해는 짧다', '겨울 해는 짤따'], ['책을 읽고 자요', '책을 일꼬 자요'], ['꽃을 밟지 마요', '꽃을 밥찌 마요'], ['의자에 앉고 싶어요', '의자에 안꼬 시퍼요'], ['달이 밝다', '달이 박따'], ['달걀을 삶다', '달걀을 삼따'], ['걱정 없다', '걱정 업따'], ['사탕 여덟 개', '사탕 여덜 깨'], ['바다가 넓고 푸르다', '바다가 널꼬 푸르다'], ['굵고 단단한 나무', '국꼬 단단한 나무']] },
   { id: 33, part: 6, title: 'ㄴ 첨가', rule: 'ㄴ 첨가', items: [['솜이불 덮고 자요', '솜니불 덮고 자요'], ['꽃잎이 날려요', '꼰니피 날려요'], ['한여름 밤', '한녀름 밤'], ['색연필로 그려요', '생년필로 그려요'], ['늦여름 저녁', '는녀름 저녁'], ['푸른 솔잎', '푸른 솔립'], ['나뭇잎이 떨어져요', '나문니피 떨어져요'], ['빨간 단풍잎을 주워요', '빨간 단풍니플 주워요'], ['달콤한 물엿을 넣어요', '달콤한 물려슬 넣어요'], ['깻잎 반찬', '깬닙 반찬'], ['서울역에 가요', '서울려게 가요'], ['물약을 먹어요', '물랴글 먹어요']] },
-  { id: 34, part: 7, title: '헷갈리는 모음', rule: '헷갈리는 모음', items: [['우리 집 개가 짖어요'], ['바닷가에서 게를 잡아요'], ['왜 울어요?'], ['외할머니 댁'], ['의사 선생님'], ['희망을 품어요'], ['새해 복 많이 받으세요'], ['세 개만 주세요'], ['재미있는 얘기'], ['하얀 의자'], ['외로운 섬'], ['예의 바른 어린이']] },
+  { id: 34, part: 7, title: '헷갈리는 모음', rule: '헷갈리는 모음', aud: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12], items: [['우리 집 개가 짖어요'], ['바닷가에서 게를 잡아요'], ['외할머니 댁'], ['의사 선생님'], ['희망을 품어요'], ['새해 복 많이 받으세요'], ['세 개만 주세요'], ['재미있는 얘기'], ['하얀 의자'], ['외로운 섬'], ['예의 바른 어린이']] },
   { id: 35, part: 7, title: '소리가 같은 말', rule: '소리가 같은 말', items: [['정답을 맞혔어요'], ['퍼즐을 맞춰요'], ['약속은 반드시 지켜요'], ['반듯이 앉아요'], ['비가 안 와요'], ['비가 오지 않아요'], ['의사가 되고 싶어요'], ['떠들면 안 돼요'], ['선생님이 가르쳐요'], ['손가락으로 가리켜요'], ['우산을 잃어버렸어요'], ['숙제를 잊어버렸어요']] },
   { id: 36, part: 7, title: '띄어쓰기 심화', rule: '띄어쓰기 심화', items: [['나도 할 수 있어요'], ['학교에 갈 때'], ['비가 올 때는 우산을 써요'], ['맛있는 것을 나눠 먹어요'], ['친구를 만난 지 일 년'], ['내가 제일 좋아하는 것'], ['한 번 더 해 볼래요'], ['자전거를 탈 줄 알아요'], ['먹을 만큼만 담아요'], ['세 살 동생'], ['어제 본 무지개'], ['집에 갈 시간이에요']] }
 ];
 
 STAGES.forEach((st, i) => { st.lv = i + 1; });   // 화면에 보이는 급수는 1급부터(속 번호 id는 기록·음성 파일 이름이라 그대로 둔다)
+/* 중간평가: 급수 4~5개씩 묶어 섞어서 낸다(6묶음). 기록 번호는 101~106 */
+const MIDS = [[1, 5], [6, 10], [11, 15], [16, 20], [21, 25], [26, 29]].map(([a, b], k) => {
+  const from = STAGES.filter(st => st.lv >= a && st.lv <= b);
+  return { id: 101 + k, mid: k + 1, from, title: `중간평가 ${k + 1} (${a}~${b}급)`, items: from.flatMap(st => st.items) };
+});
+// 묶음 안의 급수마다 고르게(돌아가며 하나씩) 뽑은 뒤 순서를 섞는다
+function mixPick(mid, n, rng = Math.random){
+  const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const gs = shuf(mid.from.map(st => shuf(st.items.slice()))), out = [];
+  for (let k = 0; out.length < n && gs.some(g => g.length); k++) { const g = gs[k % gs.length]; if (g.length) out.push(g.pop()); }
+  return shuf(out);
+}
 
 /* ── 기기 안에만 저장하는 기록 ── */
 const rec = {
@@ -3616,7 +3631,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function sayRec(n, stageId, idx, text){
   const v = recVoice(); if (!v || idx < 1) return false;
   const my = ++recToken; if (window.speechSynthesis) speechSynthesis.cancel();
-  const base = `audio/${v}/`, sent = `${base}${pad2(stageId)}_${pad2(idx)}.mp3`;
+  const sst = STAGES.find(x => x.id === stageId), an = sst && sst.aud ? sst.aud[idx - 1] : idx;   // 문장을 뺀 단계는 원래 녹음 번호로
+  const base = `audio/${v}/`, sent = `${base}${pad2(stageId)}_${pad2(an)}.mp3`;
   try {
     if (n) { await playClip(`${base}num_${pad2(n)}.mp3`); if (my !== recToken) return true; await wait(700); }
     if (my !== recToken) return true; await playClip(sent); if (my !== recToken) return true;
@@ -3627,7 +3643,7 @@ async function sayRec(n, stageId, idx, text){
 $('#audioAll') && $('#audioAll').addEventListener('click', async () => {
   const v = recVoice(); if (!v) { toast('레다나 카론을 먼저 골라 주세요'); return; }
   const urls = []; for (let n = 1; n <= 12; n++) urls.push(`audio/${v}/num_${pad2(n)}.mp3`);
-  for (const st of STAGES) st.items.forEach((_, i) => urls.push(`audio/${v}/${pad2(st.id)}_${pad2(i + 1)}.mp3`));
+  for (const st of STAGES) st.items.forEach((_, i) => urls.push(`audio/${v}/${pad2(st.id)}_${pad2(st.aud ? st.aud[i] : i + 1)}.mp3`));
   let done = 0; const prog = $('#audioProg');
   for (let i = 0; i < urls.length; i += 6) {
     await Promise.all(urls.slice(i, i + 6).map(u => fetch(u).then(r => r.ok && r.blob()).catch(() => 0)));
@@ -3889,6 +3905,7 @@ $('#caseClose').addEventListener('click', () => { $('#caseSheet').classList.remo
 renderStamps(); refreshPenMenu();
 function stageScore(id){ const s = rec.stats[id]; return s ? (s.ok + 1) / (s.n + 2) : null; }
 function pickItems(stage, n){
+  if (stage.mid) return mixPick(stage, n);
   const wrong = new Set(rec.errs.filter(e => e.stage === stage.id).map(e => cellT(e.text)));
   const pool = stage.items.slice().sort(() => Math.random() - .5);
   pool.sort((a, b) => (wrong.has(cellT(b[0])) ? 1 : 0) - (wrong.has(cellT(a[0])) ? 1 : 0));  // 전에 틀린 문항을 먼저
@@ -3901,7 +3918,7 @@ function startDictation(stage, items){
   setScreen('dict');
   D.stage = stage; D.graded = false; D.cur = 0; D.results = []; D.recOpen = false;
   state.mode = 'notebook';
-  app.title = D.exam ? `시험 · ${stage.lv}급 · 번호 ${D.exam}` : `받아쓰기 · ${stage.title}`;
+  app.title = D.exam ? `시험 · ${stage.mid ? stage.title : stage.lv + '급'} · 번호 ${D.exam}` : `받아쓰기 · ${stage.title}`;
   // 한 번에 10문제(단계 문장이 적으면 그만큼). 한 장에는 화면에 들어가는 줄 수(3~6)만큼 쓰고, 장을 넘겨 이어 쓴다
   app.layout = { minCols: 4 };
   computeLayout();
@@ -4075,6 +4092,7 @@ function gradeFinish(st, res){
   D.results = res;
   // 기록(기기 안에만)
   for (const x of res) { const so = stOf(x.it); if (!so.id) continue; const s = rec.stats[so.id] || { n: 0, ok: 0 }; s.n++; if (x.ok) s.ok++; rec.stats[so.id] = s; }
+  if (D.stage && D.stage.mid) { const s = rec.stats[D.stage.id] || { n: 0, ok: 0 }; s.n += res.length; s.ok += res.filter(x => x.ok).length; rec.stats[D.stage.id] = s; }   // 중간평가 점수도 따로
   saveRec('stats');
   // 틀린 문제 모아 풀기에서 맞힌 문장은 목록에서 뺀다
   for (const x of res) if (x.ok) { const t0 = cellT(x.it[0]); rec.errs = rec.errs.filter(e => cellT(e.text) !== t0); }
@@ -4572,11 +4590,12 @@ function hourCode(d = new Date()){
 }
 function examItems(stage, code, n){
   const rng = mulberry32(stage.id * 100003 + Number(code)), pool = stage.items.slice();
+  if (stage.mid) return mixPick(stage, n, rng);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   return pool.slice(0, Math.min(n, pool.length));
 }
 function setExamUI(){
-  const sel = $('#exStage'); if (!sel.options.length) sel.innerHTML = STAGES.map(st => `<option value="${st.id}">${st.lv}급 · ${esc(st.title)}</option>`).join('');
+  const sel = $('#exStage'); if (!sel.options.length) sel.innerHTML = STAGES.map(st => `<option value="${st.id}">${st.lv}급 · ${esc(st.title)}</option>`).join('') + MIDS.map(m => `<option value="${m.id}">${esc(m.title)}</option>`).join('');
   $('#exCode').value = hourCode();
 }
 $('#examBox').addEventListener('toggle', () => { if ($('#examBox').open) setExamUI(); });
@@ -4588,7 +4607,7 @@ $('#exShow').addEventListener('click', () => {
   if (pw.toLowerCase() !== 'goodjobman' && pw !== '굳잡맨') { toast('암호가 맞지 않아요'); $('#exPw').value = ''; list.style.display = 'none'; return; }
   const code = ($('#exCode').value || '').replace(/\D/g, '');
   if (code.length !== 4) { toast('시험 번호 네 자리를 넣어 주세요'); return; }
-  const stage = STAGES.find(st => st.id === +$('#exStage').value) || STAGES[0];
+  const stage = STAGES.concat(MIDS).find(st => st.id === +$('#exStage').value) || STAGES[0];
   list.innerHTML = examItems(stage, code, +$('#exN').value).map(it => `<li>${esc(it[0])}${it[1] && it[1] !== it[0] ? ` <span style="font-size:14px;color:#8a8072">[${esc(it[1])}]</span>` : ''}</li>`).join('');
   list.style.display = ''; $('#exPw').value = '';
 });
@@ -4597,7 +4616,7 @@ $('#examBox').addEventListener('toggle', () => { if (!$('#examBox').open) $('#ex
 $('#exGo').addEventListener('click', () => {
   const code = ($('#exCode').value || '').replace(/\D/g, '');
   if (code.length !== 4) { toast('시험 번호 네 자리를 넣어 주세요'); return; }
-  const stage = STAGES.find(st => st.id === +$('#exStage').value) || STAGES[0];
+  const stage = STAGES.concat(MIDS).find(st => st.id === +$('#exStage').value) || STAGES[0];
   D.exam = code; document.body.dataset.exam = '1';
   startDictation(stage, examItems(stage, code, +$('#exN').value));
 });
@@ -4646,6 +4665,17 @@ function renderHome(){
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => egg.addEventListener(k, stop));
     egg.addEventListener('contextmenu', e => e.preventDefault());
   } }
+  for (const m of MIDS) {   // 숨은 빈칸 다음 줄: 중간평가 여섯 칸(따라 쓰기 장에서는 빈칸처럼)
+    const s = rec.stats[m.id], pct = s ? Math.round(s.ok / s.n * 100) : null, a = m.from[0].lv, z = m.from[m.from.length - 1].lv;
+    const b = document.createElement('button'); b.className = 'stage mid'; b.title = m.title + (pct === null ? '' : ` · ${pct}%`);
+    b.innerHTML = (pct !== null ? `<i class="fill" style="height:${pct}%"></i>` : '') + `<small class="mt">평가</small><span>${m.mid}</span>` + (pct !== null ? `<small class="sc">${pct}점</small>` : '')
+      + (pct !== null && pct >= 80 ? `<svg class="ok" viewBox="0 0 40 40"><path d="M21 4.5c9 .5 15 7 14.5 15.5S27 35.5 19 35.5 4.5 29 5 19.5 12.5 4 22 5.5" fill="none" stroke="#d2402f" stroke-width="2.2" stroke-linecap="round" opacity=".85" transform="rotate(${(m.id * 37) % 40 - 20} 20 20)"/></svg>` : '');
+    b.onclick = () => { if (stageMode === 'copy') return; closeStages(); startDictation(m); };
+    const cap1 = `중간평가 ${m.mid} · ${a}~${z}급 섞어서`;
+    b.onpointerenter = () => { if (stageMode !== 'copy') cap.textContent = cap1; }; b.onpointerleave = () => { cap.textContent = capOf(pick); };
+    list.appendChild(b);
+  }
+  for (let i = 0; i < 4; i++) { const f = document.createElement('i'); f.className = 'stage blank tail'; list.appendChild(f); }   // 열 칸 줄을 마저 채운다(좁은 화면에서는 숨김)
   const ex0 = $('#stageExtra'); ex0.innerHTML = '<div class="xh"><b>좋은 글 따라 쓰기</b><i></i></div><div class="shelf"></div>'; const ex = ex0.querySelector('.shelf');   // 책가도처럼 나무 선반 위에 옛 책·편지를 세워 둔다   // 따라 쓰기에서만: 급수 밖의 문장 묶음(명심보감)
   for (const st of COPY_EXTRA) { const b = document.createElement('button'); b.className = 'xbook';
     // 옛 책 한 권: 표지(Flow 사진)를 누르면 오른쪽 실 묶음을 축으로 표지가 넘어가며 안쪽 장이 보인다
