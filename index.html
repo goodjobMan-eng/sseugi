@@ -289,7 +289,7 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
   .stage .stp{position:absolute;right:6%;top:6%;width:30%;aspect-ratio:1;display:block;opacity:.92;transform:rotate(-12deg);pointer-events:none} .stage .stp::before{width:100%;height:100%;background-size:contain;display:block}
   #stageList[data-mode=copy] .sc,#stageList[data-mode=copy] .stp,#stageList[data-mode=copy] .fill,#stageList[data-mode=copy] .ok{display:none}
   .stage .fill{position:absolute;left:0;bottom:0;right:0;background:rgba(106,163,90,.13);pointer-events:none}
-  .stage.mid{background:#fdf3ef} .stage.mid .mt{position:absolute;left:0;right:0;top:6%;font:600 9px Pretendard,system-ui,sans-serif;color:#c84c3a;letter-spacing:.04em;pointer-events:none}
+  .stage.mid{background:#fdf3ef} .stage.mid .rg{font-size:.82em;letter-spacing:-.02em;white-space:nowrap} .stage.mid .mt{position:absolute;left:0;right:0;top:6%;font:600 9px Pretendard,system-ui,sans-serif;color:#c84c3a;letter-spacing:.04em;pointer-events:none}
   @media (hover:hover) and (pointer:fine){ .stage.mid:hover{background:#f9e6df} }
   #stageList[data-mode=copy] .stage.mid{background:#fffdf6;cursor:default} #stageList[data-mode=copy] .stage.mid>*{visibility:hidden}
   #weak{font-size:13.5px;color:var(--ink-soft)} #weak span{display:inline-block;margin:2px 6px 2px 0;padding:3px 9px;border-radius:999px;background:#fbe9e5;color:#a8412f}
@@ -3089,7 +3089,7 @@ STAGES.forEach((st, i) => { st.lv = i + 1; });   // 화면에 보이는 급수�
 /* 중간평가: 급수 4~5개씩 묶어 섞어서 낸다(6묶음). 기록 번호는 101~106 */
 const MIDS = [[1, 5], [6, 10], [11, 15], [16, 20], [21, 25], [26, 29]].map(([a, b], k) => {
   const from = STAGES.filter(st => st.lv >= a && st.lv <= b);
-  return { id: 101 + k, mid: k + 1, from, title: `중간평가 ${k + 1} (${a}~${b}급)`, items: from.flatMap(st => st.items) };
+  return { id: 101 + k, mid: k + 1, from, title: `배움다지기 ${a}~${b}급`, items: from.flatMap(st => st.items) };
 });
 // 묶음 안의 급수마다 고르게(돌아가며 하나씩) 뽑은 뒤 순서를 섞는다
 function mixPick(mid, n, rng = Math.random){
@@ -4670,10 +4670,10 @@ function renderHome(){
   for (const m of MIDS) {   // 숨은 빈칸 다음 줄: 중간평가 여섯 칸(따라 쓰기 장에서는 빈칸처럼)
     const s = rec.stats[m.id], pct = s ? Math.round(s.ok / s.n * 100) : null, a = m.from[0].lv, z = m.from[m.from.length - 1].lv;
     const b = document.createElement('button'); b.className = 'stage mid'; b.title = m.title + (pct === null ? '' : ` · ${pct}%`);
-    b.innerHTML = (pct !== null ? `<i class="fill" style="height:${pct}%"></i>` : '') + `<small class="mt">평가</small><span>${m.mid}</span>` + (pct !== null ? `<small class="sc">${pct}점</small>` : '')
+    b.innerHTML = (pct !== null ? `<i class="fill" style="height:${pct}%"></i>` : '') + `<small class="mt">배움다지기</small><span class="rg">${a}~${z}</span>` + (pct !== null ? `<small class="sc">${pct}점</small>` : '')
       + (pct !== null && pct >= 80 ? `<svg class="ok" viewBox="0 0 40 40"><path d="M21 4.5c9 .5 15 7 14.5 15.5S27 35.5 19 35.5 4.5 29 5 19.5 12.5 4 22 5.5" fill="none" stroke="#d2402f" stroke-width="2.2" stroke-linecap="round" opacity=".85" transform="rotate(${(m.id * 37) % 40 - 20} 20 20)"/></svg>` : '');
     b.onclick = () => { if (stageMode === 'copy') return; closeStages(); startDictation(m); };
-    const cap1 = `중간평가 ${m.mid} · ${a}~${z}급 섞어서`;
+    const cap1 = `배움다지기 · ${a}~${z}급 섞어서`;
     b.onpointerenter = () => { if (stageMode !== 'copy') cap.textContent = cap1; }; b.onpointerleave = () => { cap.textContent = capOf(pick); };
     list.appendChild(b);
   }
