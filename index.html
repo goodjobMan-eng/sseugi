@@ -3619,9 +3619,10 @@ function renderVoiceSel(){
   sel.innerHTML = REC_VOICES.map(v => `<option value="rec:${v.id}"${cur === v.id ? ' selected' : ''}>${v.name}</option>`).join('') +
     TTS.voices.map(v => `<option value="dev:${esc(v.name)}"${!recVoice() && v === TTS.voice ? ' selected' : ''}>기기 음성 · ${esc(v.name)}</option>`).join('');
 }
-/* 녹음한 목소리(Gemini 3.8 Flash TTS, 「[read like a news announcer, no emotion]」). 파일: audio/<목소리>/<단계>_<번호>.mp3, 번호 안내는 num_01~12 */
-const REC_VOICES = [{ id: 'Leda', name: '레다 (여자 선생님)' }, { id: 'Charon', name: '카론 (남자 선생님)' }];
-const recVoice = () => { const v = store.get('voiceRec', 'Leda'); return v && REC_VOICES.some(x => x.id === v) ? v : null; };
+/* 녹음한 목소리(Gemini 2.5 Flash TTS, 영어 안내 「native Korean speaker, standard Seoul accent, clear and slow」). 파일: audio/<목소리>/<단계>_<번호>.mp3, 번호 안내는 num_01~12 */
+const REC_VOICES = [{ id: 'Aoede', name: '아오이데 (여자 선생님)' }, { id: 'Kore', name: '코레 (여자 선생님)' }, { id: 'Schedar', name: '셰다르 (남자 선생님)' }];
+const OLD_VOICE = { Leda: 'Aoede', Charon: 'Schedar' };   // 예전 목소리를 고른 아이는 새 목소리로 이어 준다
+const recVoice = () => { let v = store.get('voiceRec', 'Aoede'); if (OLD_VOICE[v]) { v = OLD_VOICE[v]; store.set('voiceRec', v); } return v && REC_VOICES.some(x => x.id === v) ? v : null; };
 const recAudio = new Audio(); let recToken = 0;
 const pad2 = n => String(n).padStart(2, '0');
 const sayRate = () => +store.get('sayRate', 1);
@@ -3641,7 +3642,7 @@ async function sayRec(n, stageId, idx, text){
   } catch (e) { if (my === recToken) say(n ? [`${n}번.`, text, text] : [text, text]); return true; }
 }
 $('#audioAll') && $('#audioAll').addEventListener('click', async () => {
-  const v = recVoice(); if (!v) { toast('레다나 카론을 먼저 골라 주세요'); return; }
+  const v = recVoice(); if (!v) { toast('선생님 목소리를 먼저 골라 주세요'); return; }
   const urls = []; for (let n = 1; n <= 12; n++) urls.push(`audio/${v}/num_${pad2(n)}.mp3`);
   for (const st of STAGES) st.items.forEach((_, i) => urls.push(`audio/${v}/${pad2(st.id)}_${pad2(st.aud ? st.aud[i] : i + 1)}.mp3`));
   let done = 0; const prog = $('#audioProg');
