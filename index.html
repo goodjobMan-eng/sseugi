@@ -3449,7 +3449,7 @@ const HNW = (() => {
 const cellT = s => s && s.replace(/([.,]) /g, '$1');
 const ANS_PRIOR = 25;
 // 글씨 인식 엄격도(0~100%): 0 흘린 글씨도 · 50 또박또박 · 100 인쇄체(고딕)처럼 반듯한 글씨만. 예전 '또박또박 켜기/끄기'는 50/0으로 이어 준다
-const neatPct = () => { const v = store.get('neatLv', null); if (v != null) return v; return store.get('neat', 1) ? 50 : 0; };
+const neatPct = () => { const v = store.get('neatLv', null); if (v != null) return v; return store.get('neat', 1) ? 100 : 0; };   // 처음 값은 100%(선생님이 암호로 낮출 수 있다)
 const neatLv = () => neatPct() / 100;
 const neatT = () => Math.min(.85, neatLv());   // 받아쓰기 칸: 그 글자일 확률이 이보다 낮으면 다시 쓰기(50%면 .5, 100%면 .85)
 // 따라 쓰기 칸 기준: 50%면 .6, 100%면 .85(인식 모델이 손글씨로 배워서 고딕도 .9를 넘기 어렵다 — 시험으로 정함)
