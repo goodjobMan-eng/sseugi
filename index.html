@@ -643,7 +643,7 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
       <label>빠르기 <select id="rateSel"><option value=".85">조금 느리게</option><option value="1">보통</option><option value="1.1">조금 빠르게</option></select></label>
       <label>정답 글씨체 <select id="fontSel"></select><span id="fontPrev" class="fprev">학교 국물</span></label>
       <label>가벼운 모드 <select id="liteSel"><option value="1">켬</option><option value="0">끔</option></select></label>
-      <label>글씨 인식 <select id="neatSel"><option value="0">흘린 글씨도 인식</option><option value="1">또박또박한 글씨만 인식</option></select></label><span id="neatKey" style="display:none;gap:6px;align-items:center"><input id="neatPw" type="password" placeholder="선생님 암호" autocomplete="off" style="width:120px;height:34px;border:1px solid rgba(60,45,20,.25);border-radius:8px;padding:0 10px;font:inherit"><button id="neatOk" class="lite2">바꾸기</button></span>
+      <label>글씨 인식 <input id="neatRange" type="range" min="0" max="100" step="10" style="width:150px;accent-color:#c8432f;vertical-align:middle"> <b id="neatVal" style="font-weight:600;white-space:nowrap"></b></label><span id="neatKey" style="display:none;gap:6px;align-items:center"><input id="neatPw" type="password" placeholder="선생님 암호" autocomplete="off" style="width:120px;height:34px;border:1px solid rgba(60,45,20,.25);border-radius:8px;padding:0 10px;font:inherit"><button id="neatOk" class="lite2">바꾸기</button></span>
       <div class="row"><button id="resetHand">글씨 견본 지우기</button><button id="resetRec">기록 지우기</button></div>
       <p class="mini">기록은 이 기기에만 저장돼요.</p>
     </details>
@@ -3448,6 +3448,12 @@ const HNW = (() => {
 // 원고지 쓰는 법: 마침표·쉼표 다음에는 빈칸을 두지 않는다(그 칸이 띄어쓰기를 겸함). 칸에 놓을 때는 이 모양으로 본다
 const cellT = s => s && s.replace(/([.,]) /g, '$1');
 const ANS_PRIOR = 25;
+// 글씨 인식 엄격도(0~100%): 0 흘린 글씨도 · 50 또박또박 · 100 인쇄체(고딕)처럼 반듯한 글씨만. 예전 '또박또박 켜기/끄기'는 50/0으로 이어 준다
+const neatPct = () => { const v = store.get('neatLv', null); if (v != null) return v; return store.get('neat', 1) ? 50 : 0; };
+const neatLv = () => neatPct() / 100;
+const neatT = () => Math.min(.85, neatLv());   // 받아쓰기 칸: 그 글자일 확률이 이보다 낮으면 다시 쓰기(50%면 .5, 100%면 .85)
+// 따라 쓰기 칸 기준: 50%면 .6, 100%면 .85(인식 모델이 손글씨로 배워서 고딕도 .9를 넘기 어렵다 — 시험으로 정함)
+const neatCopyT = () => { const lv = neatLv(); return lv <= .5 ? .2 + .8 * lv : .6 + .5 * (lv - .5); };
 const NEAT_T = .5;   // 또박또박 기준: 모델이 그 글자일 확률(정답 믿음 빼고)이 이보다 낮으면 못 읽은 글씨로 본다   // 정답 글자 믿음 배수(손글씨 글꼴 시험으로 정함)
 async function recognizeCell(r, c){
   // 문장부호 칸: 두 칸 배치(부호 뒤 빈칸 없음/있음)가 모두 부호면 부호로 읽고, 한쪽만 부호면 글자와 견주어 고른다
@@ -3485,7 +3491,7 @@ async function recognizeCell(r, c){
     else ch = best[1] > .01 ? best[0] : (top[0][1] > .3 ? top[0][0] : '?');
     // 글씨 모양 기준(정답과 상관없이): '또박또박한 글씨만'이면 모델이 그 글자로 또렷이 읽지 못한 칸은 '?'(다시 쓰기)
     const raw = ch === '?' ? 0 : HNW.prob(P, ch); if (window.__rawLog) window.__rawLog.push([ch, raw, want]);
-    if (ch !== '?' && store.get('neat', 1) && raw < (window.__NEAT_T || NEAT_T)) ch = '?';
+    if (ch !== '?' && neatLv() > 0 && raw < (window.__NEAT_T || neatT())) ch = '?';
     return { ch, s1: Math.max(best[1], top[0][1]), conf: (sc[0] ? sc[0][1] : 0) - (sc[1] ? sc[1][1] : 0), alts: [...new Set([ch, ...sc.slice(0, 4).map(x => x[0]), ...top.map(x => x[0])])].slice(0, 6), f: fi.f };
   }
   const scored = [];
@@ -4050,7 +4056,7 @@ async function grade(){
     else { await flushRecognition(); all.push(...pageRes(0)); }
   } finally { grading = false; sheet.classList.remove('grading'); }
   // '또박또박한 글씨만'에서 못 읽은 칸('?')이 있으면 채점하지 않고 그 장을 펴서 다시 쓰게 한다
-  if (b && store.get('neat', 1)) {
+  if (b && neatLv() > 0) {
     let bad = -1;
     for (let i = 0; i < b.pages.length && bad < 0; i++) { const L = i === b.cur ? labels : b.pages[i].labels; if (!L) continue;
       for (const [k, v] of L) { if (v.ch !== '?') continue; const [r, c] = k.split(',').map(Number), it = b.pages[i].items[r];
@@ -4316,7 +4322,6 @@ function inkParts(bz){
     if (sz >= 8) k++; }
   return k;
 }
-const NEAT_COPY = .6;   // 또박또박 모드 따라 쓰기: 칸마다 그 글자일 확률이 60%를 넘어야(손글씨 글꼴 25종은 약 93%가 넘음)
 async function copyLegible(){
   if (!HN.ready()) return 1;
   let n = 0, ok = 0;
@@ -4329,7 +4334,8 @@ async function copyLegible(){
       const vs = variants(ch), pt = Math.max(...vs.map(v => HNW.prob(P, v)));
       // 그 글자로 읽혀야 하고(상위 3개 안·확률 5% 넘게), 줄 하나·동그라미 하나처럼 한 덩어리 획이면 아주 또렷할 때만
       if (small) return;
-      if (store.get('neat', 1)) { if (pt >= NEAT_COPY && vs.includes(HNW.top(P, 1)[0][0])) ok++; }   // 또박또박: 그 글자가 첫째 후보이고 확률도 높아야
+      const lv = neatLv();
+      if (lv > 0) { if (pt >= neatCopyT() && vs.includes(HNW.top(P, 1)[0][0])) ok++; }   // 또박또박: 그 글자가 첫째 후보이고 확률도 높아야
       else if (pt >= .05 && HNW.top(P, 3).some(x => vs.includes(x[0])) && (comp >= 2 || pt >= .7)) ok++; }));
   }));
   await Promise.all(jobs);
@@ -4420,7 +4426,7 @@ $('#qDone').addEventListener('click', () => {
     if (copyFill() < .85) { toast('윗줄 글자를 보고 아랫줄에 다 따라 써 볼까요?'); return; }
     copyBusy = true;
     copyLegible().then(okp => {
-      const need = store.get('neat', 1) ? .8 : .6;
+      const lv = neatLv(), need = lv <= .5 ? .6 + .4 * lv : .8 + .3 * (lv - .5);   // 장 통과 비율: 0%→60%, 50%→80%, 100%→95%
       if (okp < need) { copyBusy = false; toast('낙서 말고, 윗줄 글자를 보고 또박또박 따라 써 볼까요?'); return; }
       const key = (CP.st ? (CP.st.id || CP.st.title) : '') + ':' + (Book.copy ? Book.copy.cur : 0);
       if (!copyStamped.has(key)) { copyStamped.add(key); stamps.add(1, '한 장을 다 썼어요!'); }   // 한 장에 도장은 한 번만
@@ -4789,7 +4795,7 @@ function closeStages(){ $('#stagePage').classList.remove('show'); stageMode = 'd
 $('#stageBack').addEventListener('click', closeStages);
 function openSheet(which){ $('#examBox').open = which === 'exam'; $('#setBox').open = which === 'set';
   $('#examBox').hidden = which !== 'exam'; $('#setBox').hidden = which !== 'set';   /* 시험 단추는 시험만, 설정 단추는 설정만 */ $('#homeSheet').classList.add('show'); if (which === 'exam') setExamUI(); }
-$('#openSet').addEventListener('click', () => openSheet('set'));
+$('#openSet').addEventListener('click', () => { openSheet('set'); try { $('#neatKey').style.display = 'none'; neatShow(neatPct()); } catch (e) {} });
 $('#openTeacher').addEventListener('click', () => openSheet('exam'));
 $('#closeSheet').addEventListener('click', () => $('#homeSheet').classList.remove('show'));
 $('#homeSheet').addEventListener('click', e => { if (e.target === $('#homeSheet')) $('#homeSheet').classList.remove('show'); });
@@ -5263,19 +5269,23 @@ drawGauge();
 window.__app = { app, D, E, labels, recognizeCell, flushRecognition, startDictation, startEnroll, STAGES, rec, grade, cellBox };
 
 document.body.classList.toggle('litemode', LITE);
-$('#neatSel').value = store.get('neat', 1) ? '1' : '0';
-// 글씨 인식 기준은 선생님만 바꾼다(아이들이 '흘린 글씨도'로 바꿔 도장만 받지 않게): 고르면 암호 칸이 나온다
+const NEAT_NAME = p => p === 0 ? '흘린 글씨도' : p < 40 ? '조금 흘려도' : p < 70 ? '또박또박' : p < 100 ? '아주 또박또박' : '인쇄체처럼';
+const neatShow = p => { $('#neatRange').value = p; $('#neatVal').textContent = p + '% · ' + NEAT_NAME(p); };
+neatShow(neatPct());
+// 엄격도는 선생님만 바꾼다(아이들이 낮춰서 도장만 받지 않게): 손을 떼면 암호 칸이 나온다
 let neatWant = null;
-$('#neatSel').addEventListener('change', e => {
-  neatWant = +e.target.value; e.target.value = store.get('neat', 1) ? '1' : '0';
-  if (neatWant === store.get('neat', 1)) return;
-  const k = $('#neatKey'); k.style.display = 'inline-flex'; $('#neatPw').value = ''; setTimeout(() => $('#neatPw').focus(), 30);
+$('#neatRange').addEventListener('input', e => { const p = +e.target.value; $('#neatVal').textContent = p + '% · ' + NEAT_NAME(p); });
+$('#neatRange').addEventListener('change', e => {
+  neatWant = +e.target.value;
+  if (neatWant === neatPct()) { $('#neatKey').style.display = 'none'; return; }
+  $('#neatKey').style.display = 'inline-flex'; $('#neatPw').value = ''; setTimeout(() => $('#neatPw').focus(), 30);
+  clearTimeout(neatShow.t); neatShow.t = setTimeout(() => { if ($('#neatKey').style.display !== 'none') { $('#neatKey').style.display = 'none'; neatShow(neatPct()); } }, 20000);   // 암호를 안 넣으면 되돌린다
 });
 function neatTry(){
   const pw = $('#neatPw').value.trim();
   if (pw.toLowerCase() !== 'goodjobman' && pw !== '굳잡맨') { toast('선생님 암호가 맞지 않아요'); $('#neatPw').value = ''; return; }
-  store.set('neat', neatWant); $('#neatSel').value = neatWant ? '1' : '0'; $('#neatKey').style.display = 'none';
-  toast(neatWant ? '이제 또박또박한 글씨만 인식해요' : '이제 흘린 글씨도 인식해요');
+  store.set('neatLv', neatWant); neatShow(neatWant); $('#neatKey').style.display = 'none';
+  toast('글씨 인식: ' + neatWant + '% · ' + NEAT_NAME(neatWant));
 }
 $('#neatOk').addEventListener('click', neatTry);
 $('#neatPw').addEventListener('keydown', e => { if (e.key === 'Enter') neatTry(); });
