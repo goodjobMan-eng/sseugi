@@ -104,6 +104,7 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
   #mark{mix-blend-mode:multiply;pointer-events:none}
   #fx{pointer-events:none}
   #labels{position:absolute;inset:0;pointer-events:none}
+  #cpMarks{position:absolute;inset:0;pointer-events:none} #cpMarks i{position:absolute;border:2.5px solid #d2402f;border-radius:6px;background:rgba(210,64,47,.07);animation:askPulse .7s ease-in-out 3} #cpMarks i::after{content:'다시';position:absolute;top:-1.5em;left:50%;transform:translateX(-50%);font:700 12px/1 sans-serif;color:#d2402f;white-space:nowrap}
   .lbl{position:absolute;transform:translateX(-50%);pointer-events:none;cursor:pointer;color:#7d766a;font-weight:600;line-height:1.2;
     padding:1px 7px;border-radius:7px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(60,45,20,.08)}
   .lbl.low{color:#b8902a}
@@ -598,7 +599,7 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
     <button id="save" title="원고지 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg><span class="l">저장</span></button>
   </div>
 </header>
-<main id="desk"><div id="sheet"><canvas id="paper"></canvas><canvas id="ink"></canvas><canvas id="mark"></canvas><canvas id="fx"></canvas><div id="labels"></div><i id="rowMark"></i></div></main>
+<main id="desk"><div id="sheet"><canvas id="paper"></canvas><canvas id="ink"></canvas><canvas id="mark"></canvas><canvas id="fx"></canvas><div id="labels"></div><div id="cpMarks"></div><i id="rowMark"></i></div></main>
 <div id="pop"></div>
 <section id="home" class="show">
   <div class="hwrap">
@@ -2547,6 +2548,7 @@ const pageNoEl = document.createElement('div'); pageNoEl.id = 'pageNo'; document
 pageNoEl.innerHTML = '<button class="pv" aria-label="앞 장">‹</button><span></span><button class="nx" aria-label="다음 장">›</button>';
 // 앞 장·다음 장 버튼(손으로 넘기는 것과 똑같이 종이가 말려 넘어간다)
 function flipBy(dir){
+  try { showCopyMarks([]); } catch (e) {}
   if (flip || tear) return; const b = curBook();
   if (dir === 'next' && b.cur >= b.pages.length - 1) { if (app.copy) { copyNextStage(false); return; } if (app.screen === 'dict') { toast(D.graded ? '마지막 장이에요' : '마지막 장이에요. 다 썼으면 「다 썼어요」를 눌러요'); return; } toast('마지막 장이에요. 「장 추가」로 한 장 더 붙여요'); return; }
   const r = sheet.getBoundingClientRect();
@@ -3120,6 +3122,7 @@ app.onPenDown = () => { clearTimeout(recT); };
 app.marks = [];
 
 function setScreen(name){
+  try { showCopyMarks([]); } catch (e) {}
   if (name !== 'dict') Book.dict = null;
   if (name !== 'quick' && app.copy) { app.copy = false; Book.copy = null; delete document.body.dataset.copy; }   // 따라 쓰기 연습을 나가면 연습 공책을 닫는다
   app.screen = name;
@@ -4325,7 +4328,7 @@ function inkParts(bz){
 async function copyLegible(){
   if (!HN.ready()) return 1;
   let n = 0, ok = 0;
-  const jobs = [];
+  const jobs = [], bad = []; copyLegible.bad = bad;   // 고쳐 써야 할 칸(그 장에 빨간 네모로 보여 준다)
   (app.copyItems || []).forEach((t, k) => [...t].forEach((ch, c) => {
     if (ch === ' ' || c >= L.cols || PUNCT.includes(ch)) return;
     const al = cellAlpha(k * 2 + 1, c), bz = binarize(al); if (!bz) return;
@@ -4333,10 +4336,10 @@ async function copyLegible(){
     jobs.push(HNW.predict(al, RN).then(P => { if (!P) return; n++;
       const vs = variants(ch), pt = Math.max(...vs.map(v => HNW.prob(P, v)));
       // 그 글자로 읽혀야 하고(상위 3개 안·확률 5% 넘게), 줄 하나·동그라미 하나처럼 한 덩어리 획이면 아주 또렷할 때만
-      if (small) return;
       const lv = neatLv();
-      if (lv > 0) { if (pt >= neatCopyT() && vs.includes(HNW.top(P, 1)[0][0])) ok++; }   // 또박또박: 그 글자가 첫째 후보이고 확률도 높아야
-      else if (pt >= .05 && HNW.top(P, 3).some(x => vs.includes(x[0])) && (comp >= 2 || pt >= .7)) ok++; }));
+      const good = !small && (lv > 0 ? pt >= neatCopyT() && vs.includes(HNW.top(P, 1)[0][0])   // 또박또박: 그 글자가 첫째 후보이고 확률도 높아야
+        : pt >= .05 && HNW.top(P, 3).some(x => vs.includes(x[0])) && (comp >= 2 || pt >= .7));
+      if (good) ok++; else bad.push([k * 2 + 1, c]); }));
   }));
   await Promise.all(jobs);
   return n ? ok / n : 1;
@@ -4412,6 +4415,12 @@ function splitJamo(cp, ch){
 }
 // 따라 쓰기 연습 넘기기: 다음(앞) 두 문장. 급수 끝이면 다음 급수로
 let copyBusy = false; const copyStamped = new Set();
+// 따라 쓰기에서 기준에 못 미친 칸에 빨간 네모를 그린다(장을 넘기거나 다시 '다 썼어요'를 누르면 지운다)
+function showCopyMarks(cells){
+  const box = $('#cpMarks'); if (!box) return; box.innerHTML = '';
+  for (const [r, c] of cells) { const B = cellBox(r, c), el = document.createElement('i');
+    Object.assign(el.style, { left: (B.x - 2) + 'px', top: (B.y - 2) + 'px', width: (B.s + 4) + 'px', height: (B.s + 4) + 'px' }); box.appendChild(el); }
+}
 function copyGo(dir, done){
   const d = Book.copy; if (!d) return;
   if (dir === 'next' && d.cur >= d.pages.length - 1) { copyNextStage(done); return; }
@@ -4422,12 +4431,14 @@ $('#cpPrev').addEventListener('click', () => copyGo('prev'));
 $('#cpStage').addEventListener('click', () => { goHome(); openStages('copy'); });
 $('#qDone').addEventListener('click', () => {
   if (app.copy) {   // 따라 쓰기 연습: 아랫줄을 거의 다 채워야 다음 문장으로
+    showCopyMarks([]);
     if (copyBusy) return;   // 연타 막기: 확인하고 장을 넘기는 동안은 다시 받지 않는다
     if (copyFill() < .85) { toast('윗줄 글자를 보고 아랫줄에 다 따라 써 볼까요?'); return; }
     copyBusy = true;
     copyLegible().then(okp => {
       const lv = neatLv(), need = lv <= .5 ? .6 + .4 * lv : .8 + .3 * (lv - .5);   // 장 통과 비율: 0%→60%, 50%→80%, 100%→95%
-      if (okp < need) { copyBusy = false; toast('낙서 말고, 윗줄 글자를 보고 또박또박 따라 써 볼까요?'); return; }
+      if (okp < need) { copyBusy = false; showCopyMarks(copyLegible.bad || []); toast('빨간 네모 칸만 지우고 또박또박 다시 써 볼까요?'); return; }
+      showCopyMarks([]);
       const key = (CP.st ? (CP.st.id || CP.st.title) : '') + ':' + (Book.copy ? Book.copy.cur : 0);
       if (!copyStamped.has(key)) { copyStamped.add(key); stamps.add(1, '한 장을 다 썼어요!'); }   // 한 장에 도장은 한 번만
       copyGo('next', true);
