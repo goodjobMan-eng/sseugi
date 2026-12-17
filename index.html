@@ -4069,7 +4069,7 @@ async function readPage(i){   // 한 장의 글씨를 종이에 깔고 칸마다
 async function grade(){
   if (grading) return;
   const b = Book.dict;
-  if (b && b.cur < b.pages.length - 1) { flipBy('next'); return; }   // 앞 장에서 누르면 다음 장으로
+  if (b && b.cur < b.pages.length - 1 && !D.askedOnce) { flipBy('next'); return; }   // 앞 장에서 누르면 다음 장으로(단, ? 칸을 알려 준 뒤에는 어느 장에서 눌러도 바로 채점)
   grading = true; sheet.classList.add('grading');
   const all = [];
   try {
