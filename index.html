@@ -104,6 +104,8 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
   #mark{mix-blend-mode:multiply;pointer-events:none}
   #fx{pointer-events:none}
   #labels{position:absolute;inset:0;pointer-events:none}
+  #gradeCover{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(251,248,240,.93);border-radius:inherit} #sheet.grading #gradeCover{display:flex}
+  #gradeCover span{display:flex;align-items:center;gap:12px;font:600 22px "Nanum Myeongjo","Noto Serif KR",serif;color:#7a3a2c;letter-spacing:.06em} #gradeCover i{width:22px;height:22px;border:3px solid rgba(200,67,47,.25);border-top-color:#c8432f;border-radius:50%;animation:gcSpin .8s linear infinite} @keyframes gcSpin{to{transform:rotate(360deg)}}
   #cpMarks{position:absolute;inset:0;pointer-events:none} #cpMarks i{position:absolute;border:2.5px solid #d2402f;border-radius:6px;background:rgba(210,64,47,.07);animation:askPulse .7s ease-in-out 3} #cpMarks i::after{content:'다시';position:absolute;top:-1.5em;left:50%;transform:translateX(-50%);font:700 12px/1 sans-serif;color:#d2402f;white-space:nowrap}
   .lbl{position:absolute;transform:translateX(-50%);pointer-events:none;cursor:pointer;color:#7d766a;font-weight:600;line-height:1.2;
     padding:1px 7px;border-radius:7px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(60,45,20,.08)}
@@ -599,7 +601,7 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
     <button id="save" title="원고지 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg><span class="l">저장</span></button>
   </div>
 </header>
-<main id="desk"><div id="sheet"><canvas id="paper"></canvas><canvas id="ink"></canvas><canvas id="mark"></canvas><canvas id="fx"></canvas><div id="labels"></div><div id="cpMarks"></div><i id="rowMark"></i></div></main>
+<main id="desk"><div id="sheet"><canvas id="paper"></canvas><canvas id="ink"></canvas><canvas id="mark"></canvas><canvas id="fx"></canvas><div id="labels"></div><div id="cpMarks"></div><div id="gradeCover"><span><i></i>채점하고 있어요</span></div><i id="rowMark"></i></div></main>
 <div id="pop"></div>
 <section id="home" class="show">
   <div class="hwrap">
@@ -3422,6 +3424,7 @@ function HN_CORE(getData){
   function predict(alpha, N, one){
     const x = canon(alpha, N); if (!x) return null;
     const P = run(x); if (one) return P;
+    let mx = 0; for (const v of P) if (v > mx) mx = v; if (mx > .9) return P;   // 이미 또렷하면 여러 모양으로 다시 읽지 않는다(채점이 빨라진다)
     const views = [canon(alpha, N, true), morph(x, 1), morph(x, -1)];
     for (const v of views) { const q = run(v); for (let i = 0; i < P.length; i++) if (q[i] > P[i]) P[i] = q[i]; }
     return P;   // 다시 나누지 않는다(어느 한 모양으로라도 또렷이 읽히면 그 확률을 그대로 믿는다)
