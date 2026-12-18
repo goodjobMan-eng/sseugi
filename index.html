@@ -1985,7 +1985,9 @@ sheet.addEventListener('pointerdown', ev => {
   if (Snd.ok) ensureAudio(); else setTimeout(ensureAudio, 0);   // 소리 장치를 처음 만드는 데 시간이 걸려도 글씨는 바로 그려지게
   if (ev.pointerType === 'touch' && state.penSeen && !state.finger) {   // 펜을 쓰는 중에 닿은 손은 쓰지 않고 가루만 턴다
     const q = local(ev); hands.set(ev.pointerId, { x: q.x, y: q.y, t: ev.timeStamp });
-    rulerFromHands();
+    // 자는 '펜을 떼고' 손가락 두 개를 거의 함께(0.4초 안) 서로 떨어뜨려(8cm쯤) 올렸을 때만 — 글씨 쓰며 기댄 손바닥·지우개 가루 털기와 섞이지 않게
+    if (ruler.on) rulerFromHands();
+    else if (hands.size === 2 && !active) { const [h1, h2] = [...hands.values()]; if (Math.abs(h1.t - h2.t) < 400 && Math.hypot(h1.x - h2.x, h1.y - h2.y) > 120) rulerFromHands(); }
     return;
   }
   if (active && active.type === 'pen' && ev.pointerType === 'pen') endStroke(null);   // 앞 획의 '뗌'을 놓쳤으면 그 획을 마치고 새 획을 받는다(새 획을 버리지 않게)
@@ -2077,7 +2079,7 @@ function addPoint(ev){
 sheet.addEventListener('pointermove', ev => {
   if (leadButton(ev) && !active) return;
   if (swipe && ev.pointerId === swipe.id && swipeMove(ev)) return;
-  if (hands.has(ev.pointerId)) { if (hands.size >= 2) { const h = hands.get(ev.pointerId), q = local(ev); h.x = q.x; h.y = q.y; h.t = ev.timeStamp; rulerFromHands(); return; } brushWithHand(ev); return; }
+  if (hands.has(ev.pointerId)) { if (hands.size >= 2 && ruler.on) { const h = hands.get(ev.pointerId), q = local(ev); h.x = q.x; h.y = q.y; h.t = ev.timeStamp; rulerFromHands(); return; } brushWithHand(ev); return; }
   if (!active || ev.pointerId !== active.id) {
     if (ev.pointerType === 'pen' && ev.buttons === 0) {
       sheetRect = sheetRect || sheet.getBoundingClientRect();
