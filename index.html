@@ -104,10 +104,9 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
   #mark{mix-blend-mode:multiply;pointer-events:none}
   #fx{pointer-events:none}
   #labels{position:absolute;inset:0;pointer-events:none}
-  #ruler{position:absolute;left:0;top:0;width:900px;height:72px;margin:-36px 0 0 -450px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:20;border-radius:6px;
-    background:linear-gradient(rgba(255,255,255,.38),rgba(235,240,245,.30)),repeating-linear-gradient(90deg,rgba(60,70,80,.55) 0 1px,transparent 1px 10px) top/100% 12px no-repeat,repeating-linear-gradient(90deg,rgba(60,70,80,.7) 0 1.5px,transparent 1.5px 50px) top/100% 20px no-repeat,repeating-linear-gradient(90deg,rgba(60,70,80,.55) 0 1px,transparent 1px 10px) bottom/100% 12px no-repeat,repeating-linear-gradient(90deg,rgba(60,70,80,.7) 0 1.5px,transparent 1.5px 50px) bottom/100% 20px no-repeat;
-    box-shadow:0 0 0 1px rgba(80,95,110,.35),0 6px 16px rgba(40,50,60,.18);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px)}
-  #ruler.on{opacity:1} #ruler b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 13px/1 sans-serif;color:rgba(40,50,60,.75)}
+  #ruler{position:absolute;left:0;top:0;width:900px;height:84px;margin:-42px 0 0 -450px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:20;border-radius:3px;
+    background-color:rgba(248,251,253,.30);background-size:100% 100%;box-shadow:0 0 0 1px rgba(110,122,134,.45),inset 0 0 0 1px rgba(255,255,255,.55),0 5px 14px rgba(40,50,60,.16);backdrop-filter:blur(1.2px) brightness(1.04);-webkit-backdrop-filter:blur(1.2px) brightness(1.04)}
+  #ruler.on{opacity:1} #ruler b{position:absolute;left:50%;top:-26px;transform:translateX(-50%);padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.85);box-shadow:0 1px 4px rgba(0,0,0,.15);font:600 12px/1 sans-serif;color:#333}
   #gradeCover{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(251,248,240,.93);border-radius:inherit} #sheet.grading #gradeCover{display:flex}
   #gradeCover span{display:flex;align-items:center;gap:12px;font:600 22px "Nanum Myeongjo","Noto Serif KR",serif;color:#7a3a2c;letter-spacing:.06em} #gradeCover i{width:22px;height:22px;border:3px solid rgba(200,67,47,.25);border-top-color:#c8432f;border-radius:50%;animation:gcSpin .8s linear infinite} @keyframes gcSpin{to{transform:rotate(360deg)}}
   #cpMarks{position:absolute;inset:0;pointer-events:none} #cpMarks i{position:absolute;border:2.5px solid #d2402f;border-radius:6px;background:rgba(210,64,47,.07);animation:askPulse .7s ease-in-out 3} #cpMarks i::after{content:'다시';position:absolute;top:-1.5em;left:50%;transform:translateX(-50%);font:700 12px/1 sans-serif;color:#d2402f;white-space:nowrap}
@@ -2134,8 +2133,19 @@ function startBlotTick(){
     blotStep(LAY.p, a.sx * DPR, a.sy * DPR, a.blotCur[2], PENS[a.tool].rgb, (a.st.seed || 1) + Math.round(a.blotCur[0] * 1000));
   }, 110);
 }
-const ruler = { on: false, cx: 0, cy: 0, ang: 0, H: 72, t: 0 };
+const ruler = { on: false, cx: 0, cy: 0, ang: 0, H: 84, t: 0 };
 const rulerEl = $('#ruler');
+// 투명 아크릴 30cm 자(30px = 1cm): 위 가장자리에 mm 눈금과 숫자, 몸통에 5mm 모눈, 끝에 고리 구멍, 아래에 비스듬한 면
+(function drawRuler(){
+  const W = 900, H = 84, cm = 30, x0 = 0; let g = '';
+  for (let mm = 0; mm <= 300; mm++) { const x = x0 + mm * 3, h = mm % 10 === 0 ? 14 : mm % 5 === 0 ? 10 : 6; g += `<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="#222" stroke-opacity=".75" stroke-width="${mm % 10 ? .5 : .8}"/>`; }
+  for (let c = 0; c <= 30; c++) { const x = Math.min(W - 6, Math.max(5, c * cm)); g += `<text x="${x}" y="26" font-size="${c % 5 ? 8.5 : 11}" font-weight="${c % 5 ? 400 : 700}" font-family="Arial,Helvetica,sans-serif" text-anchor="middle" fill="#1d1d1d" fill-opacity=".85">${c}</text>`; }
+  for (let y = 32; y <= H - 12; y += 15) g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#222" stroke-opacity=".28" stroke-width=".5"/>`;
+  for (let x = 0; x <= W; x += 15) g += `<line x1="${x}" y1="32" x2="${x}" y2="${H - 12}" stroke="#222" stroke-opacity="${x % 150 ? .22 : .42}" stroke-width="${x % 150 ? .5 : .8}"/>`;
+  g += `<rect x="0" y="${H - 9}" width="${W}" height="9" fill="#fff" fill-opacity=".35"/><line x1="0" y1="${H - 9}" x2="${W}" y2="${H - 9}" stroke="#fff" stroke-opacity=".8" stroke-width="1"/>`;
+  g += `<circle cx="${W - 36}" cy="48" r="6" fill="#fff" fill-opacity=".25" stroke="#8a95a0" stroke-opacity=".7" stroke-width="1"/>`;
+  rulerEl.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`)}")`;
+})();
 function rulerFromHands(){
   const hs = [...hands.values()]; if (hs.length < 2) return false;
   const a = hs[0], b = hs[1];
