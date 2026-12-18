@@ -104,6 +104,10 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
   #mark{mix-blend-mode:multiply;pointer-events:none}
   #fx{pointer-events:none}
   #labels{position:absolute;inset:0;pointer-events:none}
+  #ruler{position:absolute;left:0;top:0;width:900px;height:72px;margin:-36px 0 0 -450px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:20;border-radius:6px;
+    background:linear-gradient(rgba(255,255,255,.38),rgba(235,240,245,.30)),repeating-linear-gradient(90deg,rgba(60,70,80,.55) 0 1px,transparent 1px 10px) top/100% 12px no-repeat,repeating-linear-gradient(90deg,rgba(60,70,80,.7) 0 1.5px,transparent 1.5px 50px) top/100% 20px no-repeat,repeating-linear-gradient(90deg,rgba(60,70,80,.55) 0 1px,transparent 1px 10px) bottom/100% 12px no-repeat,repeating-linear-gradient(90deg,rgba(60,70,80,.7) 0 1.5px,transparent 1.5px 50px) bottom/100% 20px no-repeat;
+    box-shadow:0 0 0 1px rgba(80,95,110,.35),0 6px 16px rgba(40,50,60,.18);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px)}
+  #ruler.on{opacity:1} #ruler b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 13px/1 sans-serif;color:rgba(40,50,60,.75)}
   #gradeCover{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(251,248,240,.93);border-radius:inherit} #sheet.grading #gradeCover{display:flex}
   #gradeCover span{display:flex;align-items:center;gap:12px;font:600 22px "Nanum Myeongjo","Noto Serif KR",serif;color:#7a3a2c;letter-spacing:.06em} #gradeCover i{width:22px;height:22px;border:3px solid rgba(200,67,47,.25);border-top-color:#c8432f;border-radius:50%;animation:gcSpin .8s linear infinite} @keyframes gcSpin{to{transform:rotate(360deg)}}
   #cpMarks{position:absolute;inset:0;pointer-events:none} #cpMarks i{position:absolute;border:2.5px solid #d2402f;border-radius:6px;background:rgba(210,64,47,.07);animation:askPulse .7s ease-in-out 3} #cpMarks i::after{content:'다시';position:absolute;top:-1.5em;left:50%;transform:translateX(-50%);font:700 12px/1 sans-serif;color:#d2402f;white-space:nowrap}
@@ -601,7 +605,7 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
     <button id="save" title="원고지 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg><span class="l">저장</span></button>
   </div>
 </header>
-<main id="desk"><div id="sheet"><canvas id="paper"></canvas><canvas id="ink"></canvas><canvas id="mark"></canvas><canvas id="fx"></canvas><div id="labels"></div><div id="cpMarks"></div><div id="gradeCover"><span><i></i>채점하고 있어요</span></div><i id="rowMark"></i></div></main>
+<main id="desk"><div id="sheet"><canvas id="paper"></canvas><canvas id="ink"></canvas><canvas id="mark"></canvas><canvas id="fx"></canvas><div id="labels"></div><div id="ruler"><b></b></div><div id="cpMarks"></div><div id="gradeCover"><span><i></i>채점하고 있어요</span></div><i id="rowMark"></i></div></main>
 <div id="pop"></div>
 <section id="home" class="show">
   <div class="hwrap">
@@ -1967,6 +1971,7 @@ sheet.addEventListener('pointerdown', ev => {
   if (Snd.ok) ensureAudio(); else setTimeout(ensureAudio, 0);   // 소리 장치를 처음 만드는 데 시간이 걸려도 글씨는 바로 그려지게
   if (ev.pointerType === 'touch' && state.penSeen && !state.finger) {   // 펜을 쓰는 중에 닿은 손은 쓰지 않고 가루만 턴다
     const q = local(ev); hands.set(ev.pointerId, { x: q.x, y: q.y, t: ev.timeStamp });
+    rulerFromHands();
     return;
   }
   if (active && active.type === 'pen' && ev.pointerType === 'pen') endStroke(null);   // 앞 획의 '뗌'을 놓쳤으면 그 획을 마치고 새 획을 받는다(새 획을 버리지 않게)
@@ -1978,7 +1983,8 @@ sheet.addEventListener('pointerdown', ev => {
   try { sheet.setPointerCapture(ev.pointerId); } catch (e) {}
   notePressure(ev);
   const tool = isEraserEvent(ev) || state.tool === 'eraser' ? 'eraser' : state.pen;
-  const q = local(ev);
+  const snap = tool !== 'eraser' ? rulerEdgeAt(local(ev)) : null;
+  const q = snap ? rulerSnap({ snap }, local(ev)) : local(ev);
   const seed = (Math.random() * 2 ** 31) | 0;
   syncLayers({ tool, e: state.eraser });
   active = {
@@ -1986,7 +1992,7 @@ sheet.addEventListener('pointerdown', ev => {
     r: Object.assign(new Stroke(LAY, tool, seed, true), { dc: dctx, E: erOf(state.eraser) }),
     st: tool === 'eraser' ? { tool, seed, pts: [], b: 0, e: state.eraser } : { tool, seed, pts: [], b: 0 },
     sx: q.x, sy: q.y, lx: q.x, ly: q.y, lt: ev.timeStamp,
-    v: 0, sp: .6, p: 0, dx: 0, dy: 0, travel: 0, t0: ev.timeStamp, x0: q.x, y0: q.y
+    v: 0, sp: .6, p: 0, dx: 0, dy: 0, travel: 0, t0: ev.timeStamp, x0: q.x, y0: q.y, snap
   };
   if (app.blunt && tool !== 'eraser') { active.r.blunt = app.blunt(tool); active.st.b = +active.r.blunt.toFixed(3); }
   if (state.realPressure) { active.r.rp = 1; active.st.rp = 1; }   // 필압 펜일 때만 테이프가 벗겨질 수 있다(손가락·마우스는 세기를 모름)
@@ -2000,7 +2006,7 @@ sheet.addEventListener('pointerdown', ev => {
 }, { passive: false });
 
 function addPoint(ev){
-  const a = active, q = local(ev);
+  const a = active, q = rulerSnap(a, local(ev));
   const dt = Math.max(1, ev.timeStamp - a.lt);
   const dist = Math.hypot(q.x - a.lx, q.y - a.ly);
   if (dist < .25) return;
@@ -2055,7 +2061,7 @@ function addPoint(ev){
 sheet.addEventListener('pointermove', ev => {
   if (leadButton(ev) && !active) return;
   if (swipe && ev.pointerId === swipe.id && swipeMove(ev)) return;
-  if (hands.has(ev.pointerId)) { brushWithHand(ev); return; }
+  if (hands.has(ev.pointerId)) { if (hands.size >= 2) { const h = hands.get(ev.pointerId), q = local(ev); h.x = q.x; h.y = q.y; h.t = ev.timeStamp; rulerFromHands(); return; } brushWithHand(ev); return; }
   if (!active || ev.pointerId !== active.id) {
     if (ev.pointerType === 'pen' && ev.buttons === 0) {
       sheetRect = sheetRect || sheet.getBoundingClientRect();
@@ -2069,8 +2075,8 @@ sheet.addEventListener('pointermove', ev => {
 }, { passive: false });
 function finish(ev){
   if (ev.pointerType === 'pen') state.penUpT = performance.now();
-  if (swipeUp(ev)) { hands.delete(ev.pointerId); return; }
-  if (hands.has(ev.pointerId)) { hands.delete(ev.pointerId); return; }
+  if (swipeUp(ev)) { hands.delete(ev.pointerId); rulerRelease(); return; }
+  if (hands.has(ev.pointerId)) { hands.delete(ev.pointerId); rulerRelease(); return; }
   if (!active || ev.pointerId !== active.id) return;
   // 사파리는 펜을 뗀 뒤의 '잡기 풀림' 알림을 늦게 보내기도 한다. 그때 이미 다음 획을 쓰는 중이면(펜이 닿아 있으면) 그 획을 끊지 않는다
   if (ev.type === 'lostpointercapture' && (ev.buttons & 1)) return;
@@ -2096,6 +2102,37 @@ sheet.addEventListener('pointercancel', finish);
    종이 위의 터치는 이 앱이 쓴다고 알려서 가로채지 않게 한다(앱 안 브라우저에서는 이 기능이 꺼져 있어 원래 잘 됐다) */
 for (const t of ['touchstart', 'touchmove']) sheet.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 sheet.addEventListener('lostpointercapture', finish);
+/* 자: 펜을 쓰는 중에 손가락 두 개를 종이에 올리면 자가 나온다(손가락을 따라 움직이고 돈다).
+   그 자의 긴 변 가까이에서 펜으로 그으면 변을 따라 곧게 그어진다. 손을 떼고 잠시 뒤 사라진다 */
+const ruler = { on: false, cx: 0, cy: 0, ang: 0, H: 72, t: 0 };
+const rulerEl = $('#ruler');
+function rulerFromHands(){
+  const hs = [...hands.values()]; if (hs.length < 2) return false;
+  const a = hs[0], b = hs[1];
+  let ang = Math.atan2(b.y - a.y, b.x - a.x);
+  if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;   // 글자가 거꾸로 서지 않게
+  const deg = ang * 180 / Math.PI, snaps = [-90, -45, 0, 45, 90];
+  for (const sd of snaps) if (Math.abs(deg - sd) < 3) ang = sd * Math.PI / 180;   // 0°·45°·90° 가까이면 딱 맞춘다
+  ruler.cx = (a.x + b.x) / 2; ruler.cy = (a.y + b.y) / 2; ruler.ang = ang;
+  if (!ruler.on) { ruler.on = true; rulerEl.classList.add('on'); try { playSample('down', 1.6, .35); } catch (e) {} }
+  clearTimeout(ruler.t);
+  rulerEl.style.transform = `translate(${ruler.cx}px,${ruler.cy}px) rotate(${ang}rad)`;
+  rulerEl.firstChild.textContent = Math.round(Math.abs(ang * 180 / Math.PI)) + '°';
+  return true;
+}
+function rulerRelease(){ if (!ruler.on || hands.size >= 2) return; clearTimeout(ruler.t); ruler.t = setTimeout(() => { if (hands.size < 2 && !(active && active.snap)) { ruler.on = false; rulerEl.classList.remove('on'); } }, 1500); }
+// 펜이 닿은 곳이 자의 긴 변 가까이면 그 변(선)을 돌려준다
+function rulerEdgeAt(q){
+  if (!ruler.on) return null;
+  const ux = Math.cos(ruler.ang), uy = Math.sin(ruler.ang), nx = -uy, ny = ux;
+  const dx = q.x - ruler.cx, dy = q.y - ruler.cy, along = dx * ux + dy * uy, across = dx * nx + dy * ny;
+  if (Math.abs(along) > 450) return null;
+  const half = ruler.H / 2, side = across >= 0 ? 1 : -1;
+  if (Math.abs(Math.abs(across) - half) > 30) return null;   // 변에서 30px 안쪽·바깥쪽까지
+  const off = side * (half + 1.5);
+  return { px: ruler.cx + nx * off, py: ruler.cy + ny * off, ux, uy };
+}
+function rulerSnap(a, q){ const s = a.snap; if (!s) return q; const t = (q.x - s.px) * s.ux + (q.y - s.py) * s.uy; return { x: s.px + s.ux * t, y: s.py + s.uy * t }; }
 function brushWithHand(ev){
   const h = hands.get(ev.pointerId), q = local(ev);
   const dt = Math.max(1, ev.timeStamp - h.t), vx = (q.x - h.x) / dt, vy = (q.y - h.y) / dt;
