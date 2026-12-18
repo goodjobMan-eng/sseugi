@@ -69,7 +69,7 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
   .status{font-size:12.5px;color:var(--ink-soft);padding:0 8px;white-space:nowrap}
   .status b{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c9c0ae;margin-right:6px;vertical-align:1px}
   .status.live b{background:#6aa35a}
-  #finger.on{color:var(--red)}
+  #finger.on,#rulerBtn.on{color:var(--red)}
   #paperLabel{display:none}
   @media (max-width:1320px){ .status{display:none} }
   #desk{position:absolute;left:0;right:0;top:60px;bottom:0}
@@ -597,7 +597,7 @@ Attribution is a condition of the CC BY-NC 4.0 license; if asked to remove it, e
   <div class="spacer"></div>
   <span id="status" class="status"><b></b>펜을 대 보세요</span>
   <div class="group">
-    <button id="finger" title="손가락으로도 쓰기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a1.5 1.5 0 013 0v5"/><path d="M12 10V8.5a1.5 1.5 0 013 0V11"/><path d="M15 10.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1a5 5 0 01-4.2-2.3L4.5 15a1.5 1.5 0 012.4-1.8L9 15"/></svg><span class="l">손가락</span></button>
+    <button id="rulerBtn" title="자"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="19" height="8" rx="1" transform="rotate(-30 12 12)"/><path d="M7.2 13.6l-1-1.7M10 12l-1.5-2.6M12.8 10.4l-1-1.7M15.6 8.8l-1.5-2.6"/></svg></button><button id="finger" title="손가락으로도 쓰기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a1.5 1.5 0 013 0v5"/><path d="M12 10V8.5a1.5 1.5 0 013 0V11"/><path d="M15 10.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1a5 5 0 01-4.2-2.3L4.5 15a1.5 1.5 0 012.4-1.8L9 15"/></svg><span class="l">손가락</span></button>
     <button id="gauge" hidden title="연필 깎기 · 남은 연필과 지우개"><svg id="pgSvg" viewBox="0 0 110 22"></svg><svg id="egSvg" viewBox="0 0 34 22"></svg></button>
     <button id="paperBtn" title="종이 색"><i id="paperDot" style="width:18px;height:18px;border-radius:50%;border:1px solid rgba(60,45,20,.35);display:inline-block"></i><span class="l" id="paperLabel">종이</span></button>
     <button id="sound" title="연필 소리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6L7 10z"/><path id="w1" d="M15.5 9.5a3.5 3.5 0 010 5"/><path id="w2" d="M18 7a7 7 0 010 10"/></svg><span class="l" id="soundLabel">작게</span></button>
@@ -1982,11 +1982,12 @@ sheet.addEventListener('pointerdown', ev => {
   if (ev.pointerType === 'pen' && !state.penSeen) { state.penSeen = true; updateStatus(); }
   state.lastType = ev.pointerType;
   if (Snd.ok) ensureAudio(); else setTimeout(ensureAudio, 0);   // 소리 장치를 처음 만드는 데 시간이 걸려도 글씨는 바로 그려지게
+  if (ev.pointerType !== 'pen' && rulerHit(local(ev))) {   // 자를 꺼내 둔 동안: 손가락(마우스)으로 자 몸통을 잡으면 옮기고, 두 손가락이면 돌린다
+    ev.preventDefault(); try { sheet.setPointerCapture(ev.pointerId); } catch (e) {}
+    const q = local(ev); rulerTouch.set(ev.pointerId, { x: q.x, y: q.y }); rulerGrab(); return;
+  }
   if (ev.pointerType === 'touch' && state.penSeen && !state.finger) {   // 펜을 쓰는 중에 닿은 손은 쓰지 않고 가루만 턴다
     const q = local(ev); hands.set(ev.pointerId, { x: q.x, y: q.y, t: ev.timeStamp });
-    // 자는 '펜을 떼고' 손가락 두 개를 거의 함께(0.4초 안) 서로 떨어뜨려(8cm쯤) 올렸을 때만 — 글씨 쓰며 기댄 손바닥·지우개 가루 털기와 섞이지 않게
-    if (ruler.on) rulerFromHands();
-    else if (hands.size === 2 && !active) { const [h1, h2] = [...hands.values()]; if (Math.abs(h1.t - h2.t) < 400 && Math.hypot(h1.x - h2.x, h1.y - h2.y) > 120) rulerFromHands(); }
     return;
   }
   if (active && active.type === 'pen' && ev.pointerType === 'pen') endStroke(null);   // 앞 획의 '뗌'을 놓쳤으면 그 획을 마치고 새 획을 받는다(새 획을 버리지 않게)
@@ -2078,7 +2079,8 @@ function addPoint(ev){
 sheet.addEventListener('pointermove', ev => {
   if (leadButton(ev) && !active) return;
   if (swipe && ev.pointerId === swipe.id && swipeMove(ev)) return;
-  if (hands.has(ev.pointerId)) { if (hands.size >= 2 && ruler.on) { const h = hands.get(ev.pointerId), q = local(ev); h.x = q.x; h.y = q.y; h.t = ev.timeStamp; rulerFromHands(); return; } brushWithHand(ev); return; }
+  if (rulerTouch.has(ev.pointerId)) { rulerDrag(ev); return; }
+  if (hands.has(ev.pointerId)) { brushWithHand(ev); return; }
   if (!active || ev.pointerId !== active.id) {
     if (ev.pointerType === 'pen' && ev.buttons === 0) {
       sheetRect = sheetRect || sheet.getBoundingClientRect();
@@ -2092,8 +2094,9 @@ sheet.addEventListener('pointermove', ev => {
 }, { passive: false });
 function finish(ev){
   if (ev.pointerType === 'pen') state.penUpT = performance.now();
-  if (swipeUp(ev)) { hands.delete(ev.pointerId); rulerRelease(); return; }
-  if (hands.has(ev.pointerId)) { hands.delete(ev.pointerId); rulerRelease(); return; }
+  if (swipeUp(ev)) { hands.delete(ev.pointerId); return; }
+  if (rulerTouch.has(ev.pointerId)) { rulerTouch.delete(ev.pointerId); rulerGrab(); return; }
+  if (hands.has(ev.pointerId)) { hands.delete(ev.pointerId); return; }
   if (!active || ev.pointerId !== active.id) return;
   // 사파리는 펜을 뗀 뒤의 '잡기 풀림' 알림을 늦게 보내기도 한다. 그때 이미 다음 획을 쓰는 중이면(펜이 닿아 있으면) 그 획을 끊지 않는다
   if (ev.type === 'lostpointercapture' && (ev.buttons & 1)) return;
@@ -2146,21 +2149,41 @@ const rulerEl = $('#ruler');
   g += `<circle cx="${W - 36}" cy="48" r="6" fill="#fff" fill-opacity=".25" stroke="#8a95a0" stroke-opacity=".7" stroke-width="1"/>`;
   rulerEl.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`)}")`;
 })();
-function rulerFromHands(){
-  const hs = [...hands.values()]; if (hs.length < 2) return false;
-  const a = hs[0], b = hs[1];
-  let ang = Math.atan2(b.y - a.y, b.x - a.x);
-  if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;   // 글자가 거꾸로 서지 않게
-  const deg = ang * 180 / Math.PI, snaps = [-90, -45, 0, 45, 90];
-  for (const sd of snaps) if (Math.abs(deg - sd) < 3) ang = sd * Math.PI / 180;   // 0°·45°·90° 가까이면 딱 맞춘다
-  ruler.cx = (a.x + b.x) / 2; ruler.cy = (a.y + b.y) / 2; ruler.ang = ang;
-  if (!ruler.on) { ruler.on = true; rulerEl.classList.add('on'); try { playSample('down', 1.6, .35); } catch (e) {} }
-  clearTimeout(ruler.t);
-  rulerEl.style.transform = `translate(${ruler.cx}px,${ruler.cy}px) rotate(${ang}rad)`;
-  rulerEl.firstChild.textContent = Math.round(Math.abs(ang * 180 / Math.PI)) + '°';
-  return true;
+// 자는 도구 줄의 「자」 단추로 꺼내고 넣는다(연필 등과 함께 쓸 때만 쓰임). 몸통을 손가락으로 잡아 옮기고, 두 손가락으로 돌린다
+const rulerTouch = new Map(); let rulerG = null;
+function rulerPlace(){
+  rulerEl.style.transform = `translate(${ruler.cx}px,${ruler.cy}px) rotate(${ruler.ang}rad)`;
+  rulerEl.firstChild.textContent = Math.round(Math.abs(ruler.ang * 180 / Math.PI)) + '°';
 }
-function rulerRelease(){ if (!ruler.on || hands.size >= 2) return; clearTimeout(ruler.t); ruler.t = setTimeout(() => { if (hands.size < 2 && !(active && active.snap)) { ruler.on = false; rulerEl.classList.remove('on'); } }, 1500); }
+function rulerShow(on){
+  ruler.on = on; rulerEl.classList.toggle('on', on); $('#rulerBtn').classList.toggle('on', on);
+  if (on) { const r = sheet.getBoundingClientRect(); ruler.cx = r.width / 2; ruler.cy = r.height * .55; ruler.ang = 0; rulerPlace(); try { playSample('down', 1.6, .35); } catch (e) {} }
+  rulerTouch.clear(); rulerG = null;
+}
+function rulerHit(q){
+  if (!ruler.on) return false;
+  const ux = Math.cos(ruler.ang), uy = Math.sin(ruler.ang), dx = q.x - ruler.cx, dy = q.y - ruler.cy;
+  return Math.abs(dx * ux + dy * uy) <= 450 && Math.abs(-dx * uy + dy * ux) <= ruler.H / 2;
+}
+function rulerGrab(){   // 잡은 손가락이 바뀔 때마다 기준을 새로 잡는다
+  const t = [...rulerTouch.values()];
+  if (!t.length) { rulerG = null; return; }
+  const mx = t.reduce((a, b) => a + b.x, 0) / t.length, my = t.reduce((a, b) => a + b.y, 0) / t.length;
+  rulerG = { mx, my, cx: ruler.cx, cy: ruler.cy, ang: ruler.ang, a0: t.length > 1 ? Math.atan2(t[1].y - t[0].y, t[1].x - t[0].x) : null };
+}
+function rulerDrag(ev){
+  const h = rulerTouch.get(ev.pointerId), q = local(ev); h.x = q.x; h.y = q.y; if (!rulerG) return;
+  const t = [...rulerTouch.values()], mx = t.reduce((a, b) => a + b.x, 0) / t.length, my = t.reduce((a, b) => a + b.y, 0) / t.length;
+  ruler.cx = rulerG.cx + mx - rulerG.mx; ruler.cy = rulerG.cy + my - rulerG.my;
+  if (t.length > 1 && rulerG.a0 != null) {
+    let ang = rulerG.ang + Math.atan2(t[1].y - t[0].y, t[1].x - t[0].x) - rulerG.a0;
+    while (ang > Math.PI / 2) ang -= Math.PI; while (ang < -Math.PI / 2) ang += Math.PI;
+    const deg = ang * 180 / Math.PI; for (const sd of [-90, -45, 0, 45, 90]) if (Math.abs(deg - sd) < 3) ang = sd * Math.PI / 180;   // 0°·45°·90° 가까이면 딱 맞춘다
+    ruler.ang = ang;
+  }
+  rulerPlace();
+}
+$('#rulerBtn').addEventListener('click', () => { rulerShow(!ruler.on); toast(ruler.on ? '자를 꺼냈어요. 자 가장자리를 따라 그으면 곧게 그어져요' : '자를 넣었어요'); });
 // 펜이 닿은 곳이 자의 긴 변 가까이면 그 변(선)을 돌려준다
 function rulerEdgeAt(q){
   if (!ruler.on) return null;
@@ -3201,7 +3224,7 @@ app.onPenDown = () => { clearTimeout(recT); };
 app.marks = [];
 
 function setScreen(name){
-  try { showCopyMarks([]); } catch (e) {}
+  try { showCopyMarks([]); if (ruler.on) rulerShow(false); } catch (e) {}
   if (name !== 'dict') Book.dict = null;
   if (name !== 'quick' && app.copy) { app.copy = false; Book.copy = null; delete document.body.dataset.copy; }   // 따라 쓰기 연습을 나가면 연습 공책을 닫는다
   app.screen = name;
