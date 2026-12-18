@@ -1278,6 +1278,19 @@ function mid(a, b){ return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, p: (a.p + b
 // 저장된 획은 '칸 단위' 좌표로 보관해서 화면 크기가 바뀌어도 같은 자리에 다시 그린다
 const toGrid = (x, y) => [(x - L.gx) / L.s, (y - L.gy) / L.s];
 const fromGrid = (gx, gy) => [(gx * L.s + L.gx) * DPR, (gy * L.s + L.gy) * DPR];
+/* 만년필 잉크 번짐: 펜을 멈춘 채 누르고 있으면 그 자리에 잉크가 둥글게 번져 나간다(한 단계씩 연하게 겹쳐 그림) */
+function blotStep(g, x, y, i, rgb, seed){
+  const R0 = L.penR * DPR, r = R0 * (1.1 + .17 * i), rnd = mulberry32(seed + i * 7919);
+  g.save(); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+  g.globalAlpha = .07; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+  g.globalAlpha = .05; for (let k = 0; k < 3; k++) { const an = rnd() * 6.2832, d = r * (.35 + rnd() * .5); g.beginPath(); g.arc(x + Math.cos(an) * d, y + Math.sin(an) * d, r * (.35 + rnd() * .35), 0, 6.2832); g.fill(); }   // 종이 결 따라 고르지 않게
+  g.restore();
+}
+function replayBlots(st, X){
+  if (!st.blot || !st.blot.length) return; const T = PENS[st.tool]; if (!T) return;
+  const g = X.p || X.g || X;
+  for (const [gx, gy, n] of st.blot) { const [x, y] = fromGrid(gx, gy); for (let i = 1; i <= n; i++) blotStep(g, x, y, i, T.rgb, (st.seed || 1) + Math.round(gx * 1000)); }
+}
 function replay(st, ctx, dc){
   const X = ctx || LAY;
   if (st.tool === 'clear') { const [a, b] = fromGrid(st.rect[0], st.rect[1]), [c, d] = fromGrid(st.rect[2], st.rect[3]); for (const x of new Set(X.g ? [X.g, X.p, X.r, X.c, X.t].filter(Boolean) : [X])) x.clearRect(a - 1, b - 1, c - a + 2, d - b + 2); if (X.t) X.t._dirty = true; return; }
@@ -1289,6 +1302,7 @@ function replay(st, ctx, dc){
     i === 0 ? r.begin(P) : r.add(P);
   });
   r.end();
+  replayBlots(st, X);
 }
 function syncLayers(extra){   // 그 층에 그린 것이 하나도 없으면 숨겨 둔다(겹쳐 그리는 일을 줄임)
   const need = { p: false, r: false, c: false };
@@ -1994,6 +2008,7 @@ sheet.addEventListener('pointerdown', ev => {
     sx: q.x, sy: q.y, lx: q.x, ly: q.y, lt: ev.timeStamp,
     v: 0, sp: .6, p: 0, dx: 0, dy: 0, travel: 0, t0: ev.timeStamp, x0: q.x, y0: q.y, snap
   };
+  if (tool !== 'eraser' && PENS[tool] && PENS[tool].kind === 'fountain') { active.lmove = performance.now(); startBlotTick(); }
   if (app.blunt && tool !== 'eraser') { active.r.blunt = app.blunt(tool); active.st.b = +active.r.blunt.toFixed(3); }
   if (state.realPressure) { active.r.rp = 1; active.st.rp = 1; }   // 필압 펜일 때만 테이프가 벗겨질 수 있다(손가락·마우스는 세기를 모름)
   const p = pressureOf(ev, active);
@@ -2009,6 +2024,7 @@ function addPoint(ev){
   const a = active, q = rulerSnap(a, local(ev));
   const dt = Math.max(1, ev.timeStamp - a.lt);
   const dist = Math.hypot(q.x - a.lx, q.y - a.ly);
+  if (dist > 1.2) { a.lmove = performance.now(); a.blotCur = null; }
   if (dist < .25) return;
   a.v = a.v * .7 + (dist / dt) * .3;
   notePressure(ev);
@@ -2104,6 +2120,18 @@ for (const t of ['touchstart', 'touchmove']) sheet.addEventListener(t, e => { if
 sheet.addEventListener('lostpointercapture', finish);
 /* 자: 펜을 쓰는 중에 손가락 두 개를 종이에 올리면 자가 나온다(손가락을 따라 움직이고 돈다).
    그 자의 긴 변 가까이에서 펜으로 그으면 변을 따라 곧게 그어진다. 손을 떼고 잠시 뒤 사라진다 */
+let blotT = 0;
+function startBlotTick(){
+  clearInterval(blotT);
+  blotT = setInterval(() => {
+    const a = active; if (!a || !a.lmove) { clearInterval(blotT); return; }
+    if (performance.now() - a.lmove < 320) return;   // 잠깐 멈춘 것은 번지지 않는다
+    if (!a.blotCur) { const g = toGrid(a.sx, a.sy); a.blotCur = [+g[0].toFixed(4), +g[1].toFixed(4), 0]; (a.st.blot || (a.st.blot = [])).push(a.blotCur); }
+    if (a.blotCur[2] >= 22) return;   // 너무 크게 번지지는 않게(약 2.5초)
+    a.blotCur[2]++;
+    blotStep(LAY.p, a.sx * DPR, a.sy * DPR, a.blotCur[2], PENS[a.tool].rgb, (a.st.seed || 1) + Math.round(a.blotCur[0] * 1000));
+  }, 110);
+}
 const ruler = { on: false, cx: 0, cy: 0, ang: 0, H: 72, t: 0 };
 const rulerEl = $('#ruler');
 function rulerFromHands(){
