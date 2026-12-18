@@ -2874,7 +2874,7 @@ function newSheet(msg){
 $('#tearBtn').addEventListener('click', () => tearButton());
 $('#newsheet').addEventListener('click', () => (bookOn() && Book.ready) ? newPage() : newSheet('새 종이를 꺼냈어요'));
 // 종이 열기: 따라 쓰기를 끝까지 → 줄공책, 받아쓰기 10급수(80% 이상) → 세로 원고지, 받아쓰기 모든 급수 → 무지공책
-const passedStages = () => { try { return STAGES.filter(st => { const x = rec.stats[st.id]; return x && x.n && x.ok / x.n >= .8; }).length; } catch (e) { return 0; } };
+const passedStages = () => { try { return STAGES.filter(st => { const x = rec.stats[st.id]; return x && x.n && (x.best != null ? x.best >= 80 : x.ok / x.n >= .8); }).length; } catch (e) { return 0; } };
 const PAPER_LOCK = {
   lined: { ok: () => !!store.get('copyDone', 0), hint: '따라 쓰기를 마지막 급수까지 다 쓰면 줄공책이 열려요' },
   vmanu: { ok: () => passedStages() >= 10, hint: () => `받아쓰기 10급수를 80점 넘게 마치면 세로 원고지가 열려요 (지금 ${passedStages()}급수)` },
@@ -4128,8 +4128,11 @@ function pageRes(i){   // 지금 장의 칸 글자로 문항마다 맞고 틀림
 function gradeFinish(st, res){
   D.results = res;
   // 기록(기기 안에만)
-  for (const x of res) { const so = stOf(x.it); if (!so.id) continue; const s = rec.stats[so.id] || { n: 0, ok: 0 }; s.n++; if (x.ok) s.ok++; rec.stats[so.id] = s; }
-  if (D.stage && D.stage.mid) { const s = rec.stats[D.stage.id] || { n: 0, ok: 0 }; s.n += res.length; s.ok += res.filter(x => x.ok).length; rec.stats[D.stage.id] = s; }   // 중간평가 점수도 따로
+  const tries = {};   // 이번 시험에서 급수마다 맞힌 비율 → 가장 높은 점수(best)로 남긴다
+  for (const x of res) { const so = stOf(x.it); if (!so.id) continue; const s = rec.stats[so.id] || { n: 0, ok: 0 }; s.n++; if (x.ok) s.ok++; rec.stats[so.id] = s;
+    const t = tries[so.id] || (tries[so.id] = [0, 0]); t[1]++; if (x.ok) t[0]++; }
+  if (!(D.stage && (D.stage.mid || D.stage.review))) for (const [id, [ok, n]] of Object.entries(tries)) { const s = rec.stats[id]; if (s && n >= 5) s.best = Math.max(s.best || 0, Math.round(ok / n * 100)); }
+  if (D.stage && D.stage.mid) { const s = rec.stats[D.stage.id] || { n: 0, ok: 0 }; s.n += res.length; s.ok += res.filter(x => x.ok).length; s.best = Math.max(s.best || 0, Math.round(res.filter(x => x.ok).length / Math.max(1, res.length) * 100)); rec.stats[D.stage.id] = s; }   // 중간평가 점수도 따로
   saveRec('stats');
   // 틀린 문제 모아 풀기에서 맞힌 문장은 목록에서 뺀다
   for (const x of res) if (x.ok) { const t0 = cellT(x.it[0]); rec.errs = rec.errs.filter(e => cellT(e.text) !== t0); }
@@ -4734,7 +4737,7 @@ function renderHome(){
   const cap = $('#stepCap'), capOf = st => `${st.lv}급 · ${st.title}`; cap.textContent = capOf(pick);
   const list = $('#stageList'); list.innerHTML = '';
   for (const st of STAGES) {   // 원고지 한 칸 = 한 단계. 잘하면 빨간 동그라미, 해 본 만큼 칸이 연두로 차오른다
-    const s = rec.stats[st.id], pct = s ? Math.round(s.ok / s.n * 100) : null;
+    const s = rec.stats[st.id], pct = s ? (s.best != null ? s.best : Math.round(s.ok / s.n * 100)) : null;   // 가장 잘 본 점수
     const b = document.createElement('button'); b.className = 'stage' + (st === pick ? ' rec' : ''); b.title = st.title + (pct === null ? '' : ` · ${pct}%`);
     b.innerHTML = (pct !== null ? `<i class="fill" style="height:${pct}%"></i>` : '') + `<span>${st.lv}</span>` + (pct !== null ? `<small class="sc">${pct}점</small>` : '')
       + (pct !== null && pct >= 80 ? `<svg class="ok" viewBox="0 0 40 40"><path d="M21 4.5c9 .5 15 7 14.5 15.5S27 35.5 19 35.5 4.5 29 5 19.5 12.5 4 22 5.5" fill="none" stroke="#d2402f" stroke-width="2.2" stroke-linecap="round" opacity=".85" transform="rotate(${(st.id * 37) % 40 - 20} 20 20)"/></svg>` : '');
@@ -4750,7 +4753,7 @@ function renderHome(){
     egg.addEventListener('contextmenu', e => e.preventDefault());
   } }
   for (const m of MIDS) {   // 숨은 빈칸 다음 줄: 중간평가 여섯 칸(따라 쓰기 장에서는 빈칸처럼)
-    const s = rec.stats[m.id], pct = s ? Math.round(s.ok / s.n * 100) : null, a = m.from[0].lv, z = m.from[m.from.length - 1].lv;
+    const s = rec.stats[m.id], pct = s ? (s.best != null ? s.best : Math.round(s.ok / s.n * 100)) : null, a = m.from[0].lv, z = m.from[m.from.length - 1].lv;
     const b = document.createElement('button'); b.className = 'stage mid'; b.title = m.title + (pct === null ? '' : ` · ${pct}%`);
     b.innerHTML = (pct !== null ? `<i class="fill" style="height:${pct}%"></i>` : '') + `<small class="mt">배움다지기</small><span class="rg">${a}~${z}</span>` + (pct !== null ? `<small class="sc">${pct}점</small>` : '')
       + (pct !== null && pct >= 80 ? `<svg class="ok" viewBox="0 0 40 40"><path d="M21 4.5c9 .5 15 7 14.5 15.5S27 35.5 19 35.5 4.5 29 5 19.5 12.5 4 22 5.5" fill="none" stroke="#d2402f" stroke-width="2.2" stroke-linecap="round" opacity=".85" transform="rotate(${(m.id * 37) % 40 - 20} 20 20)"/></svg>` : '');
